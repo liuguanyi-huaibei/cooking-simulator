@@ -1,5 +1,7 @@
-# 临时调试截图、日志与构建缓存
+# 临时调试截图、日志、构建缓存与本地参考表
 _build/
+dist/
 *.log
+*.xlsx
 .DS_Store
 Thumbs.db

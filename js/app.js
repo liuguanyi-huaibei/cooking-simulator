@@ -126,8 +126,11 @@ function shoppingList(){
   }));
   return [...map.entries()].map(([k,v])=>{const [n,u]=k.split("|");return {n,u,amt:fmtAmtRaw(v,u)}});
 }
+function isQualUnit(u){return u==="适量"||u==="少量"||u==="少许"}
 function fmtAmtRaw(x,unit){
-  const r=unit==="个"||unit==="颗"?Math.max(1,Math.round(x)):(x>=100?Math.round(x):Math.round(x*10)/10);
+  if(isQualUnit(unit)||!x||x<=0)return unit||"适量";
+  const isCnt=unit==="个"||unit==="颗"||unit==="副"||unit==="张"||unit==="片"||unit==="根"||unit==="只"||unit==="块"||unit==="小块"||unit==="条";
+  const r=isCnt?Math.max(1,Math.round(x)):(x>=100?Math.round(x):Math.round(x*10)/10);
   return r+" "+unit;
 }
 function peopleRule(n){
@@ -143,38 +146,58 @@ function peopleRule(n){
 
 /* ============ pantry UI & matching ============ */
 function pantrySet(){const s=new Set([...state.pantry].map(canonIng));if(state.baseOn)BASE.forEach(b=>s.add(b));return s}
+const PANTRY_PREVIEW=22;
+const pantryExpanded=new Set();
 function buildPantryGroups(){
   const wrap=document.getElementById("pantryGroups");wrap.innerHTML="";
   PANTRY_GROUPS.forEach(g=>{
-    const gd=document.createElement("div");gd.className="pgroup";
+    const gd=document.createElement("div");gd.className="pgroup";gd.dataset.g=g.name;
     gd.innerHTML="<div class='gt'>"+g.name+" · "+g.items.length+"</div>";
     const chips=document.createElement("div");chips.className="pchips";
-    g.items.forEach(n=>{
+    const isExp=pantryExpanded.has(g.name);
+    g.items.forEach((n,idx)=>{
       const b=document.createElement("button");b.type="button";
       b.className="pchip"+(state.pantry.has(n)?" on":"")+(state.baseOn&&BASE_SET.has(n)?" is-base":"");
       b.textContent=n;b.dataset.n=n;
+      if(!isExp&&idx>=PANTRY_PREVIEW&&!state.pantry.has(n)){b.dataset.extra="1";b.style.display="none"}
       b.addEventListener("click",()=>{
         if(state.pantry.has(n))state.pantry.delete(n);else state.pantry.add(n);
         b.classList.toggle("on",state.pantry.has(n));
+        if(state.pantry.has(n))delete b.dataset.extra;
         savePrefs();renderPantry();
       });
       chips.appendChild(b);
     });
+    if(g.items.length>PANTRY_PREVIEW){
+      const more=document.createElement("button");more.type="button";more.className="pchip pchip-more";
+      const rest=g.items.length-PANTRY_PREVIEW;
+      more.textContent=isExp?"收起":"更多 +"+rest;
+      more.addEventListener("click",()=>{
+        if(pantryExpanded.has(g.name))pantryExpanded.delete(g.name);else pantryExpanded.add(g.name);
+        buildPantryGroups();
+        if(state.pantryQ)filterPantryChips(state.pantryQ);
+      });
+      chips.appendChild(more);
+    }
     gd.appendChild(chips);wrap.appendChild(gd);
   });
 }
 function syncPantryChips(){
-  document.querySelectorAll(".pchip").forEach(c=>{
+  document.querySelectorAll(".pchip:not(.pchip-more)").forEach(c=>{
     c.classList.toggle("on",state.pantry.has(c.dataset.n));
     c.classList.toggle("is-base",state.baseOn&&BASE_SET.has(c.dataset.n));
+    if(state.pantry.has(c.dataset.n))delete c.dataset.extra;
   });
 }
 function filterPantryChips(q){
   const cq=q?canonIng(q):q;
   document.querySelectorAll(".pgroup").forEach(g=>{
     let vis=0;
-    g.querySelectorAll(".pchip").forEach(c=>{
-      const show=!q||c.dataset.n.includes(q)||(cq&&c.dataset.n.includes(cq));
+    const moreBtn=g.querySelector(".pchip-more");
+    if(moreBtn)moreBtn.style.display=q?"none":"";
+    g.querySelectorAll(".pchip:not(.pchip-more)").forEach(c=>{
+      const hit=!q||c.dataset.n.includes(q)||(cq&&c.dataset.n.includes(cq));
+      const show=q?hit:(hit&&!c.dataset.extra);
       c.style.display=show?"":"none";if(show)vis++;
     });
     g.style.display=vis?"":"none";
@@ -249,21 +272,147 @@ function renderPantry(){
   document.getElementById("fireNote").textContent=state.cook.size?("已勾 "+state.cook.size+" 道 · 开火出菜单"):"勾定要做的菜 · 缺料会提示补货";
 }
 
-/* ============ map ============ */
+/* ============ map + living flowing ink layer ============ */
 const mapbox=document.getElementById("mapbox");
 const NS="http://www.w3.org/2000/svg";
 let provEls=[];const labelEls={};
+let mapFlowCanvas=null,mapFlowCtx=null,mapFlowW=0,mapFlowH=0,mapFlowT=0;
+const mapInkRipples=[];
+const mapInkStreams=[
+  {y:.22,amp:.045,spd:.011,w:46,a:.075,c:"rgba(176,128,58,",ph:0.2},
+  {y:.36,amp:.055,spd:.009,w:58,a:.09,c:"rgba(54,44,34,",ph:1.4},
+  {y:.52,amp:.062,spd:.013,w:64,a:.085,c:"rgba(42,35,28,",ph:2.7},
+  {y:.66,amp:.048,spd:.010,w:54,a:.08,c:"rgba(68,54,40,",ph:4.1},
+  {y:.78,amp:.038,spd:.014,w:44,a:.065,c:"rgba(84,74,60,",ph:5.2}
+];
+const mapInkPools=Array.from({length:11},(_,i)=>({
+  x:(i*0.11+0.05)%1.1,
+  y:0.14+((i*37)%68)/100,
+  rx:0.09+((i*17)%11)/100,
+  ry:0.05+((i*13)%7)/100,
+  vx:0.00032+((i*7)%5)*0.00009,
+  vy:((i%2)?1:-1)*0.00007,
+  ph:i*0.9,
+  warm:i%3===0,
+  a:0.055+((i*11)%6)*0.01
+}));
+function sizeMapFlow(){
+  if(!mapFlowCanvas||!mapbox)return;
+  const r=mapbox.getBoundingClientRect();
+  if(!r.width||!r.height)return;
+  const dpr=Math.min(devicePixelRatio||1,2);
+  mapFlowW=r.width;mapFlowH=r.height;
+  mapFlowCanvas.width=Math.round(mapFlowW*dpr);
+  mapFlowCanvas.height=Math.round(mapFlowH*dpr);
+  mapFlowCtx.setTransform(dpr,0,0,dpr,0,0);
+}
+function spawnMapInkCurrent(cx,cy,color){
+  if(!mapFlowW||!mapFlowH)return;
+  const nx=cx/1000, ny=cy/712;
+  mapInkRipples.push({x:nx,y:ny,r:0.02,life:1,color:color||"#2f7d6e",drift:0});
+}
+function tickMapFlow(){
+  if(mapFlowCtx&&running&&curView==="map"&&!gateOpen&&mapFlowW>0&&mapFlowH>0){
+    mapFlowT+=0.016;
+    const c=mapFlowCtx, w=mapFlowW, h=mapFlowH;
+    c.clearRect(0,0,w,h);
+
+    // 1. Drifting translucent ink & ochre wash pools ("水墨暗涌")
+    for(let i=0;i<mapInkPools.length;i++){
+      const p=mapInkPools[i];
+      p.x+=p.vx;
+      p.y+=p.vy+Math.sin(mapFlowT*0.55+p.ph)*0.00018;
+      if(p.x>1.18)p.x=-0.18;
+      if(p.y<0.08)p.y=0.08;
+      if(p.y>0.9)p.y=0.9;
+      const px=p.x*w, py=p.y*h;
+      const rad=Math.max(24,p.rx*w*(1+Math.sin(mapFlowT*0.7+p.ph)*0.12));
+      const g=c.createRadialGradient(px,py,0,px,py,rad);
+      const col=p.warm?"178,128,56":"44,36,28";
+      const alpha=p.a*(0.8+0.2*Math.sin(mapFlowT*0.8+p.ph));
+      g.addColorStop(0,"rgba("+col+","+alpha.toFixed(3)+")");
+      g.addColorStop(0.55,"rgba("+col+","+(alpha*0.42).toFixed(3)+")");
+      g.addColorStop(1,"rgba("+col+",0)");
+      c.save();
+      c.translate(px,py);
+      c.scale(1,0.58+Math.sin(mapFlowT*0.4+p.ph)*0.08);
+      c.fillStyle=g;
+      c.beginPath();c.arc(0,0,rad,0,Math.PI*2);c.fill();
+      c.restore();
+    }
+
+    // 2. Sinuous flowing ink-mist currents across valleys & eastern sea ("流墨云脉")
+    c.save();
+    c.lineCap="round";
+    for(let s=0;s<mapInkStreams.length;s++){
+      const st=mapInkStreams[s];
+      const flowShift=mapFlowT*st.spd*8;
+      const baseY=st.y*h;
+      const grad=c.createLinearGradient(0,baseY,w,baseY);
+      const waveA=st.a*(0.82+0.18*Math.sin(mapFlowT*0.9+st.ph));
+      grad.addColorStop(0,st.c+"0)");
+      grad.addColorStop(0.18,st.c+waveA.toFixed(3)+")");
+      grad.addColorStop(0.55,st.c+(waveA*1.25).toFixed(3)+")");
+      grad.addColorStop(0.85,st.c+(waveA*0.85).toFixed(3)+")");
+      grad.addColorStop(1,st.c+"0)");
+      c.strokeStyle=grad;
+      c.lineWidth=st.w*(w/640);
+      c.beginPath();
+      for(let k=0;k<=24;k++){
+        const u=k/24;
+        const x=u*w;
+        const y=baseY+Math.sin(u*Math.PI*2.4-flowShift+st.ph)*(st.amp*h)+Math.cos(u*Math.PI*4.1-flowShift*1.3+st.ph)*(st.amp*h*0.35);
+        if(k===0)c.moveTo(x,y);else c.lineTo(x,y);
+      }
+      c.stroke();
+    }
+    c.restore();
+
+    // 3. Interactive pigment ink plumes drifting eastward when a cuisine is tapped
+    for(let i=mapInkRipples.length-1;i>=0;i--){
+      const rp=mapInkRipples[i];
+      rp.life-=0.012;
+      if(rp.life<=0){mapInkRipples.splice(i,1);continue}
+      rp.r+=0.0042;
+      rp.drift+=0.0014;
+      const px=(rp.x+rp.drift)*w, py=rp.y*h;
+      const rad=Math.max(4,rp.r*w);
+      c.save();
+      c.globalAlpha=rp.life*0.28;
+      c.strokeStyle=rp.color;
+      c.lineWidth=Math.max(1.5,14*rp.life);
+      c.beginPath();
+      c.ellipse(px,py,rad,rad*0.72,0,0,Math.PI*2);
+      c.stroke();
+      c.restore();
+    }
+  }
+  requestAnimationFrame(tickMapFlow);
+}
 function buildMap(){
+  // Layer 1: Reference-inspired Shanshui China base painting
+  const bgImg=document.createElement("img");
+  bgImg.className="map-shanshui";
+  bgImg.src="assets/ink/map-shanshui.png";
+  bgImg.alt="";
+  bgImg.setAttribute("aria-hidden","true");
+  mapbox.appendChild(bgImg);
+
+  // Layer 2: Living flowing ink-wash current canvas underneath province vector overlay
+  mapFlowCanvas=document.createElement("canvas");
+  mapFlowCanvas.className="map-ink-flow";
+  mapFlowCanvas.setAttribute("aria-hidden","true");
+  mapbox.appendChild(mapFlowCanvas);
+  mapFlowCtx=mapFlowCanvas.getContext("2d");
+
+  // Layer 3: Crisp interactive SVG provinces, mineral pigment wash & calligraphy seals
   const svg=document.createElementNS(NS,"svg");svg.setAttribute("class","china");svg.setAttribute("viewBox","0 0 1000 712");
   const defs=document.createElementNS(NS,"defs");
-  let dh='<filter id="brush" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter>';
-  dh+='<filter id="bleed" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.02 0.035" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="1.5"/></filter>';
-  dh+='<filter id="gran" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.32" numOctaves="3" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 0.16 0 0 0 0 0.14 0 0 0 0 0.12 0 0 0 1.6 -0.72"/></filter>';
+  let dh='<filter id="gran" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.32" numOctaves="3" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 0.16 0 0 0 0 0.14 0 0 0 0 0.12 0 0 0 1.6 -0.72"/></filter>';
   dh+='<filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>';
-  dh+='<radialGradient id="bloomgrad"><stop offset="0" stop-color="#17130e" stop-opacity="0"/><stop offset=".56" stop-color="#17130e" stop-opacity="0"/><stop offset=".72" stop-color="#17130e" stop-opacity=".34"/><stop offset=".88" stop-color="#17130e" stop-opacity=".12"/><stop offset="1" stop-color="#17130e" stop-opacity="0"/></radialGradient>';
   PROVINCES.forEach((p,i)=>{
-    const r=Math.max(16,Math.sqrt((p.a||600)/Math.PI)*1.22);const c=ZONES[p.z].color;
-    dh+='<radialGradient id="w'+i+'" gradientUnits="userSpaceOnUse" cx="'+p.c[0]+'" cy="'+p.c[1]+'" r="'+r.toFixed(1)+'"><stop offset="0" stop-color="'+c+'" stop-opacity=".95"/><stop offset=".55" stop-color="'+c+'" stop-opacity=".62"/><stop offset="1" stop-color="'+c+'" stop-opacity=".3"/></radialGradient>';
+    const r=Math.max(16,Math.sqrt((p.a||600)/Math.PI)*1.28);const c=ZONES[p.z].color;
+    dh+='<radialGradient id="w'+i+'" gradientUnits="userSpaceOnUse" cx="'+p.c[0]+'" cy="'+p.c[1]+'" r="'+r.toFixed(1)+'"><stop offset="0" stop-color="'+c+'" stop-opacity=".96"/><stop offset=".6" stop-color="'+c+'" stop-opacity=".76"/><stop offset="1" stop-color="'+c+'" stop-opacity=".48"/></radialGradient>';
   });
   dh+='<clipPath id="landClip">'+PROVINCES.map(p=>'<path d="'+p.d+'"/>').join("")+'</clipPath>';
   dh+='<clipPath id="vbClip"><rect x="0" y="0" width="1000" height="712"/></clipPath>';
@@ -274,7 +423,7 @@ function buildMap(){
   PROVINCES.forEach((p,i)=>{
     const path=document.createElementNS(NS,"path");
     path.setAttribute("d",p.d);path.setAttribute("class","prov");path.setAttribute("fill","url(#w"+i+")");
-    path.setAttribute("fill-opacity","0.34");path.dataset.i=i;path.dataset.z=p.z;
+    path.setAttribute("fill-opacity","0.08");path.dataset.i=i;path.dataset.z=p.z;
     path.setAttribute("tabindex","-1");path.setAttribute("role","button");path.setAttribute("aria-label",p.n+" · "+ZONES[p.z].name);
     fillG.appendChild(path);provEls.push(path);outD+=p.d;
     path.addEventListener("mouseenter",e=>{showTip(e,p);if(labelEls[p.z])labelEls[p.z].classList.add("hov")});
@@ -283,53 +432,34 @@ function buildMap(){
     path.addEventListener("click",()=>selectZone(p.z,p));
   });
   svg.appendChild(fillG);
-  // ink granulation sediment, clipped to land
-  const gran=document.createElementNS(NS,"rect");
-  gran.setAttribute("x","0");gran.setAttribute("y","0");gran.setAttribute("width","1000");gran.setAttribute("height","712");
-  gran.setAttribute("filter","url(#gran)");gran.setAttribute("clip-path","url(#landClip)");gran.setAttribute("opacity",".22");
-  gran.setAttribute("class","gran");gran.style.mixBlendMode="multiply";svg.appendChild(gran);
-  // double brush outline: soft bleed + crisp core
+  // Crisp delicate ink province boundaries over the Shanshui mountain scroll
   const bleedG=document.createElementNS(NS,"g");bleedG.setAttribute("class","map-outline");bleedG.setAttribute("filter","url(#bleed)");bleedG.setAttribute("clip-path","url(#vbClip)");
   const bp=document.createElementNS(NS,"path");bp.setAttribute("d",outD);bp.setAttribute("fill","none");
-  bp.setAttribute("stroke","#26211b");bp.setAttribute("stroke-opacity",".14");bp.setAttribute("stroke-width","3.6");bp.setAttribute("stroke-linejoin","round");
+  bp.setAttribute("stroke","#231c15");bp.setAttribute("stroke-opacity",".18");bp.setAttribute("stroke-width","2.8");bp.setAttribute("stroke-linejoin","round");
   bleedG.appendChild(bp);svg.appendChild(bleedG);
   const outG=document.createElementNS(NS,"g");outG.setAttribute("class","map-outline");outG.setAttribute("filter","url(#brush)");outG.setAttribute("clip-path","url(#vbClip)");
   const outline=document.createElementNS(NS,"path");outline.setAttribute("d",outD);outline.setAttribute("fill","none");
-  outline.setAttribute("stroke","#26211b");outline.setAttribute("stroke-opacity",".55");outline.setAttribute("stroke-width","1.05");outline.setAttribute("stroke-linejoin","round");
+  outline.setAttribute("stroke","#231c15");outline.setAttribute("stroke-opacity",".66");outline.setAttribute("stroke-width","1.05");outline.setAttribute("stroke-linejoin","round");
   outG.appendChild(outline);svg.appendChild(outG);
-  // traditional sea-wave curls
-  const seaG=document.createElementNS(NS,"g");seaG.setAttribute("class","sea");
-  [[802,432,-6],[712,652,3],[556,692,-2],[824,600,8]].forEach(w=>{
-    const g=document.createElementNS(NS,"g");g.setAttribute("transform","translate("+w[0]+" "+w[1]+") rotate("+w[2]+")");
-    for(let r=0;r<3;r++){
-      const p=document.createElementNS(NS,"path");
-      p.setAttribute("d","M-16 "+(r*6)+" q8 -7 16 0 q8 -7 16 0");
-      p.setAttribute("fill","none");p.setAttribute("stroke","#26211b");p.setAttribute("stroke-opacity",(0.17-r*0.05).toFixed(2));p.setAttribute("stroke-width",".9");p.setAttribute("stroke-linecap","round");
-      g.appendChild(p);
-    }
-    seaG.appendChild(g);
-  });
-  svg.appendChild(seaG);
-  // drifting mist over the water
-  const mist=document.createElementNS(NS,"g");mist.setAttribute("class","mist");mist.setAttribute("filter","url(#soft)");
-  [[840,470,95,24,.5],[700,668,120,20,.45],[860,300,70,18,.4]].forEach(m=>{
-    const e=document.createElementNS(NS,"ellipse");
-    e.setAttribute("cx",m[0]);e.setAttribute("cy",m[1]);e.setAttribute("rx",m[2]);e.setAttribute("ry",m[3]);
-    e.setAttribute("fill","#f3ecdc");e.setAttribute("opacity",m[4]);mist.appendChild(e);
-  });
-  svg.appendChild(mist);
-  // vertical calligraphy zone labels + cinnabar seal on selection
+  // vertical calligraphy zone labels + cinnabar/mineral seal on selection
+  // Micro coastal/capital zones hide at rest to prevent collision, revealing crisply on hover/selection
+  const MICRO_ZONES=new Set(["jing","jin_tj","hu","hk","mo"]);
+  const LABEL_NUDGE={su:[8,-6],hui:[-9,4],ji:[7,-4],jin:[-7,2],gan:[0,4],min:[5,4],yue:[-2,-5],lu:[4,-2]};
   const labG=document.createElementNS(NS,"g");labG.setAttribute("class","zlabels");
   ZKEYS.forEach(k=>{
     let ax=0,ay=0,ta=0;
     PROVINCES.forEach(p=>{if(p.z===k){const a=p.a||600;ax+=p.c[0]*a;ay+=p.c[1]*a;ta+=a}});
     ax/=ta;ay/=ta;
-    const name=ZONES[k].name;const g=document.createElementNS(NS,"g");g.setAttribute("class","zlabel");
-    const t=document.createElementNS(NS,"text");t.setAttribute("x",ax.toFixed(1));t.setAttribute("y",(ay-name.length*7.5).toFixed(1));
+    if(LABEL_NUDGE[k]){ax+=LABEL_NUDGE[k][0];ay+=LABEL_NUDGE[k][1];}
+    const name=ZONES[k].name;
+    const isMicro=MICRO_ZONES.has(k);
+    const step=name.length>3?13:14;
+    const g=document.createElementNS(NS,"g");g.setAttribute("class","zlabel"+(isMicro?" micro":""));
+    const t=document.createElementNS(NS,"text");t.setAttribute("x",ax.toFixed(1));t.setAttribute("y",(ay-(name.length-1)*step*0.5).toFixed(1));
     t.setAttribute("text-anchor","middle");
-    [...name].forEach((ch,i)=>{const ts=document.createElementNS(NS,"tspan");ts.setAttribute("x",ax.toFixed(1));ts.setAttribute("dy",i?15:0);ts.textContent=ch;t.appendChild(ts)});
+    [...name].forEach((ch,i)=>{const ts=document.createElementNS(NS,"tspan");ts.setAttribute("x",ax.toFixed(1));ts.setAttribute("dy",i?step:0);ts.textContent=ch;t.appendChild(ts)});
     g.appendChild(t);
-    const sy=ay+name.length*7.5+5;
+    const sy=ay+(name.length-1)*step*0.5+6;
     const seal=document.createElementNS(NS,"g");seal.setAttribute("class","zseal");
     const rc=document.createElementNS(NS,"rect");rc.setAttribute("x",(ax-8).toFixed(1));rc.setAttribute("y",sy.toFixed(1));rc.setAttribute("width","16");rc.setAttribute("height","16");rc.setAttribute("rx","2.5");rc.setAttribute("fill",ZONES[k].color);
     const sc=document.createElementNS(NS,"text");sc.setAttribute("x",ax.toFixed(1));sc.setAttribute("y",(sy+12).toFixed(1));sc.setAttribute("text-anchor","middle");sc.setAttribute("class","sc");sc.textContent=name[0];
@@ -343,13 +473,16 @@ function buildMap(){
   const nh=document.createElement("div");nh.className="nanhai";
   const b=NANHAI.b;const pad=6;
   const nsvg=document.createElementNS(NS,"svg");nsvg.setAttribute("viewBox",(b[0]-pad)+" "+(b[1]-pad)+" "+(b[2]+pad*2)+" "+(b[3]+pad*2));
-  const np=document.createElementNS(NS,"path");np.setAttribute("d",NANHAI.d);np.setAttribute("fill","#26211b");np.setAttribute("fill-opacity",".45");np.setAttribute("stroke","#26211b");np.setAttribute("stroke-width","1");np.setAttribute("stroke-opacity",".5");
+  const np=document.createElementNS(NS,"path");np.setAttribute("d",NANHAI.d);np.setAttribute("fill","#26211b");np.setAttribute("fill-opacity",".48");np.setAttribute("stroke","#26211b");np.setAttribute("stroke-width","1");np.setAttribute("stroke-opacity",".55");
   nsvg.appendChild(np);nh.appendChild(nsvg);
   const sp=document.createElement("span");sp.textContent="南海诸岛";nh.appendChild(sp);mapbox.appendChild(nh);
+  requestAnimationFrame(sizeMapFlow);
+  requestAnimationFrame(tickMapFlow);
 }
 const tip=document.getElementById("tip");
 function sigDishes(z){return D.filter(d=>d.z===z).slice(0,3).map(d=>d.n).join(" · ")}
 function showTip(e,p){
+  if(window.matchMedia&&!window.matchMedia("(hover: hover)").matches)return;
   const z=ZONES[p.z];tip.style.setProperty("--zc",z.color);
   tip.innerHTML="<b>"+p.n+"</b><span class='tz'>"+z.name+" · "+z.flavor+"</span><div class='td'>"+sigDishes(p.z)+"</div>";
   tip.classList.add("show");moveTip(e);
@@ -365,14 +498,16 @@ function hideTip(){tip.classList.remove("show")}
 function paintMap(){
   provEls.forEach(el=>{
     const z=el.dataset.z;
-    if(!state.zone)el.setAttribute("fill-opacity","0.34");
-    else if(z===state.zone)el.setAttribute("fill-opacity","0.78");
-    else el.setAttribute("fill-opacity","0.12");
+    if(!state.zone)el.setAttribute("fill-opacity","0.08");
+    else if(z===state.zone)el.setAttribute("fill-opacity","0.74");
+    else el.setAttribute("fill-opacity","0.04");
   });
   ZKEYS.forEach(k=>{
     const g=labelEls[k];if(!g)return;
-    g.classList.toggle("sel",state.zone===k);
-    g.classList.toggle("dim",!!state.zone&&state.zone!==k);
+    const isSel=state.zone===k;
+    g.classList.toggle("sel",isSel);
+    g.classList.toggle("dim",!!state.zone&&!isSel);
+    if(isSel&&g.parentNode)g.parentNode.appendChild(g);
   });
 }
 function selectZone(z,p){
@@ -381,7 +516,10 @@ function selectZone(z,p){
   if(state.zone){
     sInk();
     const anchor=p||PROVINCES.find(x=>x.z===z);
-    if(anchor)spawnBloom(anchor.c[0],anchor.c[1],ZONES[z].color);
+    if(anchor){
+      spawnBloom(anchor.c[0],anchor.c[1],ZONES[z].color);
+      spawnMapInkCurrent(anchor.c[0],anchor.c[1],ZONES[z].color);
+    }
   }
 }
 function syncZoneUI(){
@@ -395,11 +533,12 @@ function renderReadout(){
   const r=document.getElementById("readout");
   if(!state.zone){
     r.style.setProperty("--zc","#6b625a");
-    r.innerHTML="<span class='seal'>全</span><div class='rt'><h3>全国 · 家常随机 <span class='tag'>未设优先</span></h3><p>点一块地图或一枚图例，今晚便优先那一方水土的味道。</p><div class='sig'>"+["番茄炒蛋","麻婆豆腐","清蒸鲈鱼"].map(n=>"<button data-n='"+n+"'>"+n+"</button>").join("")+"</div></div>";
+    r.innerHTML="<span class='seal'>全</span><div class='rt'><h3>全国 · 家常随机 <span class='tag'>"+Object.keys(ZONES).length+" 分类 · "+D.length+" 道</span></h3><p>点一块地图或一枚图例，今晚便优先那一方水土的味道。</p><div class='sig'>"+["番茄炒蛋","麻婆豆腐","清蒸鲈鱼"].map(n=>"<button data-n='"+n+"'>"+n+"</button>").join("")+"</div></div>";
   }else{
     const z=ZONES[state.zone];r.style.setProperty("--zc",z.color);
-    const sig=D.filter(d=>d.z===state.zone).slice(0,4);
-    r.innerHTML="<span class='seal'>"+z.name[0]+"</span><div class='rt'><h3>"+z.name+" <span class='tag'>"+z.flavor+"</span><span class='tag'>已优先此菜系</span></h3><p>"+z.desc+"</p><div class='sig'>"+sig.map(d=>"<button data-id='"+d.id+"'>"+d.n+"</button>").join("")+"</div></div>";
+    const allZ=D.filter(d=>d.z===state.zone);
+    const sig=allZ.slice(0,4);
+    r.innerHTML="<span class='seal'>"+z.name[0]+"</span><div class='rt'><h3>"+z.name+" <span class='tag'>"+z.flavor+"</span><span class='tag'>"+allZ.length+" 道</span></h3><p>"+z.desc+"</p><div class='sig'>"+sig.map(d=>"<button data-id='"+d.id+"'>"+d.n+"</button>").join("")+"</div></div>";
   }
   r.querySelectorAll(".sig button").forEach(b=>b.addEventListener("click",()=>{
     const id=b.dataset.id;const nm=b.dataset.n;
@@ -506,41 +645,224 @@ function closeGate(){gateOpen=false;gateDone=true;gateEl.classList.add("off");do
 const veilEl=document.getElementById("veil");
 function veilOn(){veilEl.classList.remove("lift");veilEl.classList.add("on")}
 function veilLift(){veilEl.classList.remove("on");veilEl.classList.add("lift")}
-/* ink blooms outward from the tapped bubble's rim; everything else leaves first,
-   the bubble fades last, then the next page emerges under the lifting veil */
+/* Video-matched "水墨开场" organic watercolor ink-bleed matte reveal:
+   An irregular feathered dark-ink-rimmed aperture spreads organically from the tapped button
+   across Xuan paper, revealing the live destination page directly inside the expanding ink blot */
+let paperImgCache=null;
+(function preloadPaper(){
+  const img=new Image();
+  img.onload=()=>{paperImgCache=img};
+  img.src="assets/ink/rice-paper.png";
+})();
+
+function traceInkBlob(c,ox,oy,rad,seed,jagged){
+  const N=88;
+  c.beginPath();
+  for(let i=0;i<=N;i++){
+    const th=(i/N)*Math.PI*2;
+    const n1=Math.sin(th*2+seed*1.1)*0.11;
+    const n2=Math.cos(th*3-seed*1.7)*0.095;
+    const n3=Math.sin(th*5+seed*2.3)*0.068;
+    const n4=Math.cos(th*8+seed*0.7)*0.045*jagged;
+    const n5=Math.sin(th*13-seed*3.1)*0.032*jagged;
+    const n6=Math.cos(th*21+seed*4.2)*0.02*jagged;
+    const r=Math.max(1,rad*(1+n1+n2+n3+n4+n5+n6));
+    const x=ox+Math.cos(th)*r;
+    const y=oy+Math.sin(th)*r;
+    if(i===0)c.moveTo(x,y);else c.lineTo(x,y);
+  }
+  c.closePath();
+}
+
 function inkBloom(bubble,cb){
   if(transLock)return;
   transLock=true;
   const b=bubble.getBoundingClientRect();
   const cx=b.left+b.width/2, cy=b.top+b.height/2;
-  veilOn();
-  gateEl.classList.add("leaving");
-  const wrap=document.createElement("div");wrap.className="bloomwrap";
-  wrap.style.left=cx+"px";wrap.style.top=cy+"px";
-  wrap.style.setProperty("--bs",b.width+"px");
-  const fid="wob"+(++wobN);
-  const rings='<circle class="wash" cx="80" cy="80" r="74" style="--o:1;--e:2.7;--d:.02s"/>'+
-    '<circle class="ring" cx="80" cy="80" r="60" stroke-width="10" stroke-opacity=".34" filter="url(#bleed)" style="--o:.34;--e:2.1;--d:0s"/>'+
-    '<circle class="ring" cx="80" cy="80" r="66" stroke-width="18" stroke-opacity=".2" filter="url(#bleed)" style="--o:.2;--e:2.6;--d:.06s"/>'+
-    '<circle class="ring" cx="80" cy="80" r="70" stroke-width="2.6" stroke-opacity=".55" filter="url(#'+fid+')" style="--o:.55;--e:2.9;--d:.03s"/>'+
-    '<circle class="ring" cx="80" cy="80" r="73" stroke-width="1.4" stroke-opacity=".4" filter="url(#'+fid+')" style="--o:.4;--e:3.2;--d:.09s"/>'+
-    '<circle class="ring" cx="80" cy="80" r="76" stroke-width=".9" stroke-opacity=".26" filter="url(#'+fid+')" style="--o:.26;--e:3.5;--d:.15s"/>';
-  let specks="";
-  for(let i=0;i<10;i++){
-    const a=(i/10)*Math.PI*2+(i%2?.22:-.15);
-    const dist=34+((i*37)%23);
-    const dx=Math.cos(a)*dist, dy=Math.sin(a)*dist*.92;
-    const r=1.1+((i*13)%10)/6;
-    specks+='<circle class="speck" cx="'+(80+Math.cos(a)*72).toFixed(1)+'" cy="'+(80+Math.sin(a)*72).toFixed(1)+'" r="'+r.toFixed(1)+'" style="--o:.5;--dx:'+dx.toFixed(1)+'px;--dy:'+dy.toFixed(1)+'px;--d:'+(0.02+i*0.018).toFixed(2)+'s"/>';
-  }
-  wrap.innerHTML='<svg class="bloom" viewBox="0 0 160 160"><defs><filter id="'+fid+'" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" xChannelSelector="R" yChannelSelector="G"/></filter></defs>'+rings+specks+'</svg><div class="clone">'+bubble.outerHTML+'</div>';
-  wipeEl.appendChild(wrap);
+  const vw=innerWidth, vh=innerHeight;
+  const maxR=Math.hypot(Math.max(cx,vw-cx),Math.max(cy,vh-cy));
+  const dpr=Math.min(devicePixelRatio||1,2);
+
+  const cv=document.createElement("canvas");
+  cv.className="ink-reveal-canvas";
+  cv.width=Math.round(vw*dpr);
+  cv.height=Math.round(vh*dpr);
+  wipeEl.innerHTML="";
+  wipeEl.appendChild(cv);
+  const c=cv.getContext("2d");
+  c.setTransform(dpr,0,0,dpr,0,0);
+
+  let paperPat=null;
+  if(paperImgCache){try{paperPat=c.createPattern(paperImgCache,"repeat")}catch(e){}}
+
+  const seed=1.3+(++wobN)*0.83;
+  // Secondary organic ink bleed lobes radiating from the button toward screen quadrants
+  const satellites=[
+    {ang:-Math.PI*0.72,dist:0.22,delay:0.06,scale:0.74,sd:seed+1.7},
+    {ang:-Math.PI*0.30,dist:0.24,delay:0.09,scale:0.78,sd:seed+3.1},
+    {ang:-Math.PI*0.50,dist:0.34,delay:0.13,scale:0.86,sd:seed+4.6},
+    {ang:Math.PI*0.18,dist:0.19,delay:0.08,scale:0.66,sd:seed+6.2},
+    {ang:Math.PI*0.82,dist:0.19,delay:0.10,scale:0.66,sd:seed+7.5}
+  ];
+  // Delicate ink splatter droplets flying ahead of the wet capillary edge
+  const drops=Array.from({length:26},(_,i)=>{
+    const a=(i/26)*Math.PI*2+((i%3)-1)*0.14;
+    return{a,lead:1.05+((i*17)%16)/100,sz:1.6+((i*13)%10)*0.48,sd:i*1.9};
+  });
+
   sInk();
-  setTimeout(()=>{
-    cb();veilLift();
-    transLock=false;
-    setTimeout(()=>{wrap.remove();veilEl.classList.remove("lift")},950);
-  },520);
+  const t0=performance.now();
+  const D_PRE=190;    // 0..190ms: wet ink drop blooms on button & cover dissolves into Xuan paper
+  const D_REVEAL=940; // 190..1130ms: organic feathered ink aperture reveals live next page
+  let switched=false;
+
+  function easeOutCubic(x){return 1-Math.pow(1-x,3)}
+  function easeInOutQuart(x){return x<0.5?8*x*x*x*x:1-Math.pow(-2*x+2,4)/2}
+
+  function frame(now){
+    const elapsed=now-t0;
+    c.clearRect(0,0,vw,vh);
+
+    if(elapsed<D_PRE){
+      // Phase 1: Drop wet ink on the tapped button while gently lifting Xuan-paper canvas
+      const p=elapsed/D_PRE;
+      const paperAlpha=easeOutCubic(p);
+      c.save();
+      c.globalAlpha=paperAlpha;
+      c.fillStyle="#f2ead9";
+      c.fillRect(0,0,vw,vh);
+      if(paperPat){
+        c.globalCompositeOperation="multiply";
+        c.globalAlpha=paperAlpha*0.55;
+        c.fillStyle=paperPat;
+        c.fillRect(0,0,vw,vh);
+        c.globalCompositeOperation="source-over";
+      }
+      // Initial dark wet-ink drop soaking into paper right at the button center
+      const dropR=b.width*(0.24+0.34*easeOutCubic(p));
+      c.globalAlpha=0.88*Math.sin(p*Math.PI*0.72+0.25);
+      c.fillStyle="#1d1712";
+      c.shadowColor="rgba(24,18,13,.65)";
+      c.shadowBlur=16;
+      traceInkBlob(c,cx,cy,dropR,seed,1.15);
+      c.fill();
+      c.restore();
+      requestAnimationFrame(frame);
+      return;
+    }
+
+    if(!switched){
+      switched=true;
+      cb();
+      const activeView=document.querySelector(".view.on");
+      if(activeView){
+        activeView.classList.remove("ink-emerge");
+        void activeView.offsetWidth;
+        activeView.classList.add("ink-emerge");
+        setTimeout(()=>activeView.classList.remove("ink-emerge"),680);
+      }
+      requestAnimationFrame(sizeMapFlow);
+    }
+
+    const q=Math.min(1,(elapsed-D_PRE)/D_REVEAL);
+    const openE=easeInOutQuart(q);
+    // Final 18% smoothly dissolves the outermost remaining Xuan-paper corner fringes
+    const canvasAlpha=q>0.82?Math.max(0,1-(q-0.82)/0.18):1;
+    const baseR=b.width*0.26+(maxR*1.26-b.width*0.26)*openE;
+
+    c.save();
+    c.globalAlpha=canvasAlpha;
+
+    // 1. Solid Xuan-paper foreground layer (eaten away by the expanding ink blot)
+    c.fillStyle="#f2ead9";
+    c.fillRect(0,0,vw,vh);
+    if(paperPat){
+      c.save();
+      c.globalCompositeOperation="multiply";
+      c.globalAlpha=canvasAlpha*0.52;
+      c.fillStyle=paperPat;
+      c.fillRect(0,0,vw,vh);
+      c.restore();
+    }
+
+    // 2. Feathered charcoal/sumi-e capillary bleed fringe just outside the aperture
+    const rimAlpha=Math.max(0,1-q*0.55);
+    c.save();
+    // Outer diluted smoky ink-water halo
+    c.fillStyle="rgba(54,44,35,"+(0.28*rimAlpha).toFixed(3)+")";
+    c.shadowColor="rgba(40,32,24,"+(0.38*rimAlpha).toFixed(3)+")";
+    c.shadowBlur=22;
+    traceInkBlob(c,cx,cy,baseR*1.12,seed+0.4,1.35);
+    c.fill();
+    satellites.forEach(s=>{
+      const sq=Math.max(0,(q-s.delay)/(1-s.delay));
+      if(sq<=0)return;
+      const sr=baseR*s.scale*easeOutCubic(sq);
+      const sx=cx+Math.cos(s.ang)*maxR*s.dist*easeOutCubic(sq);
+      const sy=cy+Math.sin(s.ang)*maxR*s.dist*easeOutCubic(sq);
+      traceInkBlob(c,sx,sy,sr*1.11,s.sd+0.3,1.3);
+      c.fill();
+    });
+
+    // Crisp jagged dark wet-ink soaked border (matches 00:04-00:07 video rim)
+    c.fillStyle="rgba(26,20,15,"+(0.82*rimAlpha).toFixed(3)+")";
+    c.shadowColor="rgba(18,14,10,"+(0.72*rimAlpha).toFixed(3)+")";
+    c.shadowBlur=11;
+    traceInkBlob(c,cx,cy,baseR*1.045,seed,1.55);
+    c.fill();
+    satellites.forEach(s=>{
+      const sq=Math.max(0,(q-s.delay)/(1-s.delay));
+      if(sq<=0)return;
+      const sr=baseR*s.scale*easeOutCubic(sq);
+      const sx=cx+Math.cos(s.ang)*maxR*s.dist*easeOutCubic(sq);
+      const sy=cy+Math.sin(s.ang)*maxR*s.dist*easeOutCubic(sq);
+      traceInkBlob(c,sx,sy,sr*1.045,s.sd,1.45);
+      c.fill();
+    });
+
+    // Stray organic ink droplets ahead of the advancing ink border
+    c.shadowBlur=4;
+    c.fillStyle="rgba(28,22,17,"+(0.62*rimAlpha).toFixed(3)+")";
+    drops.forEach(dr=>{
+      const dist=baseR*dr.lead;
+      const dx=cx+Math.cos(dr.a)*dist;
+      const dy=cy+Math.sin(dr.a)*dist;
+      if(dx<-20||dx>vw+20||dy<-20||dy>vh+20)return;
+      c.beginPath();
+      c.arc(dx,dy,dr.sz*(0.7+0.4*(1-q)),0,Math.PI*2);
+      c.fill();
+    });
+    c.restore();
+
+    // 3. Punch out the organic ink-bleed aperture to reveal the live destination page!
+    c.save();
+    c.globalCompositeOperation="destination-out";
+    c.fillStyle="#000";
+    c.shadowColor="#000";
+    c.shadowBlur=14;
+    traceInkBlob(c,cx,cy,baseR,seed,1.25);
+    c.fill();
+    satellites.forEach(s=>{
+      const sq=Math.max(0,(q-s.delay)/(1-s.delay));
+      if(sq<=0)return;
+      const sr=baseR*s.scale*easeOutCubic(sq);
+      const sx=cx+Math.cos(s.ang)*maxR*s.dist*easeOutCubic(sq);
+      const sy=cy+Math.sin(s.ang)*maxR*s.dist*easeOutCubic(sq);
+      traceInkBlob(c,sx,sy,sr,s.sd,1.22);
+      c.fill();
+    });
+    c.restore();
+
+    c.restore();
+
+    if(q<1){
+      requestAnimationFrame(frame);
+    }else{
+      cv.remove();
+      transLock=false;
+    }
+  }
+  requestAnimationFrame(frame);
 }
 function veilFade(cb){
   if(transLock)return;
@@ -561,8 +883,10 @@ function syncModalLock(){
   document.body.classList.toggle("modal-open",open);
 }
 function fmtAmt(v,unit){
+  if(isQualUnit(unit)||!v||v<=0)return unit||"适量";
   const x=v*state.people;
-  const r=unit==="个"||unit==="颗"?Math.max(1,Math.round(x)):(x>=100?Math.round(x):Math.round(x*10)/10);
+  const isCnt=unit==="个"||unit==="颗"||unit==="副"||unit==="张"||unit==="片"||unit==="根"||unit==="只"||unit==="块"||unit==="小块"||unit==="条";
+  const r=isCnt?Math.max(1,Math.round(x)):(x>=100?Math.round(x):Math.round(x*10)/10);
   return r+" "+unit;
 }
 function isInMenu(id){
@@ -603,14 +927,18 @@ function openDish(id,slot){
   const actBtn=dwSlot!=null
     ? "<button class='btn-seal' id='dwSwap'>换一道</button>"
     : "<button class='"+(inM?"ghost":"btn-seal")+"' id='dwAddMenu'>"+(inM?"移出今晚菜单":"加入今晚菜单")+"</button>";
+  const regTxt=d.reg?(" · "+d.reg):"";
+  const tipHTML=d.tip?("<div class='dw-tip'><b>火候提示：</b>"+d.tip+"</div>"):"";
+  const stHTML=d.st?("<span class='"+(d.st==="重点待核"?"st-warn":"st-badge")+"'>"+d.st+"</span>"):"";
   drawer.innerHTML="<button class='close' aria-label='关闭'>✕</button>"+
-    "<div class='dw-zone'><span class='seal'>"+z.name[0]+"</span>"+z.name+" · "+z.flavor+"</div>"+
+    "<div class='dw-zone'><span class='seal'>"+z.name[0]+"</span>"+z.name+regTxt+" · "+z.flavor+"</div>"+
     "<h3>"+d.n+"</h3><p class='desc'>"+d.desc+"</p>"+
     "<div class='dw-stats'><div><b>"+d.m+"′</b><span>耗时</span></div><div><b>"+"★".repeat(d.d)+"</b><span>难度</span></div><div><b style='color:#c3272b'>"+(d.s?"●".repeat(d.s):"—")+"</b><span>"+SP[d.s]+"</span></div><div><b>"+d.p+"–"+d.q+"</b><span>适合人数</span></div></div>"+
     "<div class='dw-sec'>食材 · 按 "+state.people+" 人缩放 <span class='n'>×"+state.people+"</span></div>"+
     "<table class='ing'>"+d.ing.map(g=>"<tr><td>"+g[0]+"</td><td>"+fmtAmt(g[1],g[2])+"</td></tr>").join("")+"</table>"+
     "<div class='dw-sec'>做法</div><ol class='steps'>"+d.steps.map(s=>"<li>"+s+"</li>").join("")+"</ol>"+
-    "<div class='dw-sec'>标签</div><div class='dw-tags'>"+["<span>"+d.t+"</span>"].concat(d.tags.map(t=>"<span>"+t+"</span>")).join("")+"</div>"+
+    tipHTML+
+    "<div class='dw-sec'>标签</div><div class='dw-tags'>"+["<span>"+d.t+"</span>"].concat(d.tags.map(t=>"<span>"+t+"</span>")).join("")+stHTML+"</div>"+
     "<div class='dw-acts'>"+actBtn+"<button class='ghost' id='dwClose'>"+(ticketWrap.classList.contains("show")?"回到菜单签":"关闭")+"</button></div>";
   drawer.querySelector(".close").addEventListener("click",closeDrawer);
   drawer.querySelector("#dwClose").addEventListener("click",closeDrawer);
@@ -757,37 +1085,57 @@ function fallbackCopy(txt,done){const ta=document.createElement("textarea");ta.v
 ticketWrap.addEventListener("click",e=>{if(e.target===ticketWrap)closeTicket()});
 
 /* ============ library ============ */
-let libZone="",libType="",libSort="def",libQ="";
+let libZone="",libType="",libSort="def",libQ="",libLimit=48;
+const ZONE_COUNTS=(()=>{const m={};D.forEach(d=>{m[d.z]=(m[d.z]||0)+1});return m})();
 function buildLibZones(){
   const lz=document.getElementById("libZones");
   lz.innerHTML="";
-  const all=document.createElement("button");all.className="lg"+(libZone?"":" on");all.dataset.z="";all.style.setProperty("--zc","#6b625a");all.innerHTML="<i></i>全部";
-  all.addEventListener("click",()=>{libZone="";renderLib();buildLibZones()});lz.appendChild(all);
+  const all=document.createElement("button");all.className="lg"+(libZone?"":" on");all.dataset.z="";all.style.setProperty("--zc","#6b625a");all.innerHTML="<i></i>全部 <small>"+D.length+"</small>";
+  all.addEventListener("click",()=>{libZone="";libLimit=48;renderLib();buildLibZones()});lz.appendChild(all);
   Object.keys(ZONES).forEach(k=>{
     const c=document.createElement("button");c.className="lg"+(libZone===k?" on":"");c.dataset.z=k;c.style.setProperty("--zc",ZONES[k].color);
-    c.innerHTML="<i></i>"+ZONES[k].name;
-    c.addEventListener("click",()=>{libZone=(libZone===k?"":k);renderLib();buildLibZones()});lz.appendChild(c);
+    c.innerHTML="<i></i>"+ZONES[k].name+" <small>"+(ZONE_COUNTS[k]||0)+"</small>";
+    c.addEventListener("click",()=>{libZone=(libZone===k?"":k);libLimit=48;renderLib();buildLibZones()});lz.appendChild(c);
   });
 }
 function renderLib(){
   let arr=D.filter(d=>{
     if(libZone&&d.z!==libZone)return false;
     if(libType&&d.t!==libType)return false;
-    if(libQ){const s=(d.n+d.desc+d.tags.join("")+d.ing.map(g=>g[0]).join("")+ZONES[d.z].name).toLowerCase();if(!s.includes(libQ.toLowerCase()))return false}
+    if(libQ){const s=(d.n+(d.reg||"")+d.desc+d.tags.join("")+d.ing.map(g=>g[0]).join("")+ZONES[d.z].name).toLowerCase();if(!s.includes(libQ.toLowerCase()))return false}
     return true;
   });
   if(libSort==="time")arr.sort((a,b)=>a.m-b.m);
   else if(libSort==="diff")arr.sort((a,b)=>b.d-a.d);
   else if(libSort==="spicy")arr.sort((a,b)=>b.s-a.s);
   const grid=document.getElementById("dgrid");grid.innerHTML="";
-  document.getElementById("libCount").innerHTML="共 <b>"+D.length+"</b> 道 · 当前显示 <b>"+arr.length+"</b> 道"+(libZone?" · "+ZONES[libZone].name:"");
-  if(!arr.length){grid.innerHTML="<div class='empty'>灶上暂无此味，换个条件试试</div>";return}
-  arr.forEach((d,i)=>{
+  const libSub=document.getElementById("libSub");
+  if(libSub)libSub.textContent="收录大江南北 "+Object.keys(ZONES).length+" 个风味分类共 "+D.length+" 道地方名菜与家常味。按菜系、类型、地域或食材检索，点开可查看按人数缩放后的配料与做法，并一键加入今晚菜单。";
+  const shown=Math.min(arr.length,libLimit);
+  document.getElementById("libCount").innerHTML="共 <b>"+D.length+"</b> 道 · 匹配 <b>"+arr.length+"</b> 道"+(libZone?" · "+ZONES[libZone].name:"")+(arr.length>shown?"（已展 "+shown+" 道）":"");
+  const moreBtn=document.getElementById("libMore");
+  if(!arr.length){
+    grid.innerHTML="<div class='empty'>灶上暂无此味，换个条件试试</div>";
+    if(moreBtn)moreBtn.hidden=true;
+    return;
+  }
+  const frag=document.createDocumentFragment();
+  arr.slice(0,shown).forEach((d,i)=>{
     const z=ZONES[d.z];
-    const c=document.createElement("div");c.className="dcard";c.style.setProperty("--zc",z.color);c.style.animationDelay=Math.min(i*0.03,0.4)+"s";
-    c.innerHTML="<span class='tp'>"+d.t+"</span><div class='zn'><i></i>"+z.name+"</div><h4>"+d.n+"</h4><div class='ds'>"+d.desc+"</div><div class='st'><span>"+d.m+"′</span><span>"+"★".repeat(d.d)+"</span><span class='sp'>"+(d.s?"●".repeat(d.s):"不辣")+"</span></div>";
-    c.addEventListener("click",()=>openDish(d.id));grid.appendChild(c);
+    const c=document.createElement("div");c.className="dcard";c.style.setProperty("--zc",z.color);c.style.animationDelay=Math.min((i%48)*0.02,0.32)+"s";
+    const regSpan=d.reg?("<span class='reg'>· "+d.reg+"</span>"):"";
+    c.innerHTML="<span class='tp'>"+d.t+"</span><div class='zn'><i></i>"+z.name+regSpan+"</div><h4>"+d.n+"</h4><div class='ds'>"+d.desc+"</div><div class='st'><span>"+d.m+"′</span><span>"+"★".repeat(d.d)+"</span><span class='sp'>"+(d.s?"●".repeat(d.s):"不辣")+"</span></div>";
+    c.addEventListener("click",()=>openDish(d.id));frag.appendChild(c);
   });
+  grid.appendChild(frag);
+  if(moreBtn){
+    if(arr.length>shown){
+      moreBtn.hidden=false;
+      moreBtn.textContent="展开更多菜品（已展 "+shown+" / "+arr.length+" 道）";
+    }else{
+      moreBtn.hidden=true;
+    }
+  }
 }
 
 /* ============ particles ============ */
@@ -820,11 +1168,11 @@ function tickFx(){
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,7);ctx.fill();
   });
   for(let i=blooms.length-1;i>=0;i--){const b=blooms[i];b.life-=.016;
-    if(b.ring){b.r+=2.4;ctx.strokeStyle=b.color;ctx.globalAlpha=Math.max(b.life,0)*.5;ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.stroke();ctx.globalAlpha=1}
-    else{b.x+=b.vx;b.y+=b.vy;b.vy+=.01;ctx.globalAlpha=Math.max(b.life,0)*.6;ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(b.x,b.y,b.r*b.life,0,7);ctx.fill();ctx.globalAlpha=1}
-    if(b.life<=0)blooms.splice(i,1);
+    if(b.life<=0){blooms.splice(i,1);continue}
+    if(b.ring){b.r+=2.4;ctx.strokeStyle=b.color;ctx.globalAlpha=b.life*.5;ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.stroke();ctx.globalAlpha=1}
+    else{b.x+=b.vx;b.y+=b.vy;b.vy+=.01;ctx.globalAlpha=b.life*.6;ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(b.x,b.y,Math.max(.1,b.r*b.life),0,7);ctx.fill();ctx.globalAlpha=1}
   }
-  for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.life-=.02;s.x+=s.vx;s.y+=s.vy;s.vy+=.03;ctx.globalAlpha=Math.max(s.life,0);ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(s.x,s.y,s.r*s.life,0,7);ctx.fill();ctx.globalAlpha=1;if(s.life<=0)sparks.splice(i,1)}
+  for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.life-=.02;if(s.life<=0){sparks.splice(i,1);continue}s.x+=s.vx;s.y+=s.vy;s.vy+=.03;ctx.globalAlpha=s.life;ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(s.x,s.y,Math.max(.1,s.r*s.life),0,7);ctx.fill();ctx.globalAlpha=1}
   requestAnimationFrame(tickFx);
 }
 document.addEventListener("visibilitychange",()=>{running=!document.hidden});
@@ -980,9 +1328,11 @@ function init(){
   syncSoundUI();
   // library
   buildLibZones();renderLib();
-  document.getElementById("libSearch").addEventListener("input",e=>{libQ=e.target.value.trim();renderLib()});
-  document.getElementById("libType").addEventListener("change",e=>{libType=e.target.value;renderLib()});
-  document.getElementById("libSort").addEventListener("change",e=>{libSort=e.target.value;renderLib()});
+  document.getElementById("libSearch").addEventListener("input",e=>{libQ=e.target.value.trim();libLimit=48;renderLib()});
+  document.getElementById("libType").addEventListener("change",e=>{libType=e.target.value;libLimit=48;renderLib()});
+  document.getElementById("libSort").addEventListener("change",e=>{libSort=e.target.value;libLimit=48;renderLib()});
+  const libMore=document.getElementById("libMore");
+  if(libMore)libMore.addEventListener("click",()=>{libLimit+=60;renderLib()});
   // esc (close topmost layer first)
   document.addEventListener("keydown",e=>{
     if(e.key==="Escape"){
@@ -995,7 +1345,7 @@ function init(){
   document.querySelectorAll("select").forEach(enhanceSelect);
   // fx
   sizeFx();initMist();requestAnimationFrame(tickFx);
-  addEventListener("resize",()=>{sizeFx();initMist()});
+  addEventListener("resize",()=>{sizeFx();initMist();sizeMapFlow()});
   // ink gate flow + page jumps
   document.getElementById("bubPrep").addEventListener("click",e=>{inkBloom(e.currentTarget,()=>{setMode("prep");closeGate();showView("map")})});
   document.getElementById("bubPantry").addEventListener("click",e=>{inkBloom(e.currentTarget,()=>{setMode("pantry");closeGate();showView("pick")})});

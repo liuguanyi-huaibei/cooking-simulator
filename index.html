@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f2ead9">
 <title>灶上山河 · 做饭模拟器</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -10,20 +11,44 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<!-- Shared global ink SVG filters (always active regardless of view visibility) -->
+<svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="brush" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.048" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="drybrush" x="-14%" y="-14%" width="128%" height="128%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.11 0.045" numOctaves="3" seed="19" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="4.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="bleed" x="-12%" y="-12%" width="124%" height="124%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025 0.04" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feGaussianBlur in="d" stdDeviation="1.8"/>
+    </filter>
+    <filter id="smokeBlur" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <radialGradient id="bloomgrad">
+      <stop offset="0" stop-color="#17130e" stop-opacity="0"/>
+      <stop offset=".56" stop-color="#17130e" stop-opacity="0"/>
+      <stop offset=".72" stop-color="#17130e" stop-opacity=".34"/>
+      <stop offset=".88" stop-color="#17130e" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#17130e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+</svg>
+
+<div class="paper-vignette" aria-hidden="true"></div>
 <canvas id="fx"></canvas>
 <div class="wrap">
 
 <nav>
-  <a class="brand" href="#" id="brand">
+  <a class="brand" href="#" id="brand" aria-label="返回封面首页">
     <span class="seal">灶</span>
     <span><b>灶上山河</b><small>做饭模拟器 · COOKING SIM</small></span>
   </a>
-  <div class="nav-links">
-    <a href="#" data-view="map">风味地图</a>
-    <a href="#" data-view="pick" id="navPick" style="display:none">现有食材</a>
-    <a href="#" data-view="menu">今晚灶台</a>
-    <a href="#" data-view="lib">菜谱库</a>
-  </div>
   <div class="nav-right">
     <button class="modechip" id="navMode" type="button" title="点击切换「按菜名备菜 / 看料做菜」模式"><span>按菜名备菜</span><span class="sw" aria-hidden="true">⇄</span></button>
     <button class="snd" id="snd" title="音效开关" aria-label="音效开关">
@@ -31,10 +56,16 @@
     </button>
   </div>
 </nav>
+<div class="nav-links" role="navigation" aria-label="主导航">
+  <a href="#" data-view="map"><span class="nt-dot" aria-hidden="true">山</span><span>风味地图</span></a>
+  <a href="#" data-view="pick" id="navPick" style="display:none"><span class="nt-dot kai" aria-hidden="true">料</span><span>现有食材</span></a>
+  <a href="#" data-view="menu"><span class="nt-dot" aria-hidden="true">灶</span><span>今晚灶台</span></a>
+  <a href="#" data-view="lib"><span class="nt-dot" aria-hidden="true">谱</span><span>菜谱库</span></a>
+</div>
 
 <main id="app">
 <section class="view" id="view-map" aria-label="风味地图">
-  <div class="view-head rv"><span class="seal">味</span><h2>风味地图</h2><span class="hint">点击省份 · 优先此菜系</span><span class="sp"></span><span class="hint" id="mapStep">第一步 · 定菜系</span></div>
+  <div class="view-head rv"><span class="seal">味</span><div class="vh-t"><h2>风味地图</h2><span class="hint">轻点省份 · 优先此菜系</span></div><span class="sp"></span><span class="step-pill" id="mapStep">第一步 · 定菜系</span></div>
   <div class="map-grid">
     <div class="stage rv">
       <div class="mapbox" id="mapbox"></div>
@@ -49,15 +80,11 @@
       </div>
     </aside>
   </div>
-  <svg class="mountains" viewBox="0 0 1440 150" preserveAspectRatio="none">
-    <path d="M0 150 L0 95 Q180 40 360 88 T720 70 T1080 92 T1440 60 L1440 150Z" fill="#26211b" opacity=".05"/>
-    <path d="M0 150 L0 115 Q240 70 480 110 T960 100 T1440 118 L1440 150Z" fill="#26211b" opacity=".07"/>
-    <path d="M0 150 L0 132 Q360 100 720 128 T1440 122 L1440 150Z" fill="#26211b" opacity=".09"/>
-  </svg>
+  <div class="view-scenery" aria-hidden="true"><img src="assets/ink/ink-landscape.webp" alt=""></div>
 </section>
 
 <section class="view" id="view-pick" aria-label="选择食材">
-  <div class="view-head rv"><button class="vback" id="pickBack" aria-label="返回">‹</button><span class="seal kai">料</span><div><h2>冰箱里有什么</h2><div class="sub">点选家里现成的食材 · 已选 <b id="pkCnt">0</b> 样</div></div><span class="sp"></span><span class="hint">第一步 · 勾食材</span></div>
+  <div class="view-head rv"><button class="vback" id="pickBack" aria-label="返回">‹</button><span class="seal kai">料</span><div class="vh-t"><h2>冰箱里有什么</h2><div class="sub">点选家里现成食材 · 已选 <b id="pkCnt">0</b> 样</div></div><span class="sp"></span><span class="step-pill">第一步 · 勾食材</span></div>
   <div class="pick-body rv">
     <div id="pantryPick">
       <div class="pantry-h"><h3>冰箱里有什么</h3><span class="cnt" id="pantryCnt"></span></div>
@@ -71,7 +98,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         <input id="pantrySearch" type="text" placeholder="找食材… 如「鸡蛋」「豆腐」">
       </div>
-      <div class="base-row on" id="baseRow" role="checkbox" aria-checked="true" tabindex="0"><span class="box">✓</span>基础调味算家里有（油盐酱醋糖 · 葱姜蒜淀粉 · 干辣椒花椒八角）</div>
+      <div class="base-row on" id="baseRow" role="checkbox" aria-checked="true" tabindex="0"><span class="box">✓</span>基础调味算家里有（水油盐酱醋糖料酒 · 葱姜蒜淀粉 · 常用香料）</div>
       <div class="pgroups" id="pantryGroups"></div>
     </div>
   </div>
@@ -79,15 +106,11 @@
     <button class="ghost" id="pickSkip">空冰箱也行</button>
     <button class="btn-seal" id="pickNext">选好了 · 去选菜系 ›</button>
   </div>
-  <svg class="mountains" viewBox="0 0 1440 150" preserveAspectRatio="none">
-    <path d="M0 150 L0 95 Q180 40 360 88 T720 70 T1080 92 T1440 60 L1440 150Z" fill="#26211b" opacity=".05"/>
-    <path d="M0 150 L0 115 Q240 70 480 110 T960 100 T1440 118 L1440 150Z" fill="#26211b" opacity=".07"/>
-    <path d="M0 150 L0 132 Q360 100 720 128 T1440 122 L1440 150Z" fill="#26211b" opacity=".09"/>
-  </svg>
+  <div class="view-scenery" aria-hidden="true"><img src="assets/ink/ink-landscape.webp" alt=""></div>
 </section>
 
 <section class="view" id="view-menu" aria-label="今晚的灶台">
-  <div class="view-head rv"><button class="vback" id="menuBack" aria-label="换菜系">‹</button><span class="seal">灶</span><h2>今晚的灶台</h2><span class="hint" id="menuStep">第二步 · 配菜单</span><span class="sp"></span><button class="modechip" id="modeChip" type="button" title="点击切换「按菜名备菜 / 看料做菜」模式"><span>按菜名备菜</span><span class="sw" aria-hidden="true">⇄</span></button></div>
+  <div class="view-head rv"><button class="vback" id="menuBack" aria-label="换菜系">‹</button><span class="seal">灶</span><div class="vh-t"><h2>今晚的灶台</h2><span class="hint" id="menuStep">第二步 · 配菜单</span></div><span class="sp"></span><button class="modechip" id="modeChip" type="button" title="点击切换「按菜名备菜 / 看料做菜」模式"><span>按菜名备菜</span><span class="sw" aria-hidden="true">⇄</span></button></div>
   <div class="menu-grid">
     <div class="panel rv" id="menuCtls">
       <div class="ctl">
@@ -159,73 +182,122 @@
       </div>
     </div>
   </div>
-  <svg class="mountains" viewBox="0 0 1440 150" preserveAspectRatio="none">
-    <path d="M0 150 L0 95 Q180 40 360 88 T720 70 T1080 92 T1440 60 L1440 150Z" fill="#26211b" opacity=".05"/>
-    <path d="M0 150 L0 115 Q240 70 480 110 T960 100 T1440 118 L1440 150Z" fill="#26211b" opacity=".07"/>
-    <path d="M0 150 L0 132 Q360 100 720 128 T1440 122 L1440 150Z" fill="#26211b" opacity=".09"/>
-  </svg>
+  <div class="view-scenery" aria-hidden="true"><img src="assets/ink/ink-landscape.webp" alt=""></div>
 </section>
 
 <section class="view" id="view-lib" aria-label="菜谱库">
   <div class="sec-in">
     <div class="sec-head rv"><span class="seal">谱</span><h2>菜谱库</h2></div>
-    <p class="sec-sub rv">收录大江南北八十一道家常与风味名菜。按菜系、类型或食材检索，点开可查看按人数缩放后的配料与做法，并直接加入今晚菜单。</p>
+    <p class="sec-sub rv" id="libSub">收录大江南北 28 个风味分类共 652 道地方名菜与家常味，按菜系、类型、地域或食材检索，点开可查看按人数缩放后的配料与做法，并直接加入今晚菜单。</p>
     <div class="lib-bar rv">
       <div class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        <input id="libSearch" type="text" placeholder="搜菜名、食材、口味… 如「豆腐」「麻辣」">
+        <input id="libSearch" type="text" placeholder="搜菜名、地域、食材… 如「豆腐」「博山」「麻辣」">
       </div>
-      <select id="libType"><option value="">全部类型</option><option>硬菜</option><option>小炒</option><option>素菜</option><option>汤羹</option><option>主食</option><option>火锅</option></select>
-      <select id="libSort"><option value="def">默认排列</option><option value="time">耗时 ↑</option><option value="diff">难度 ↓</option><option value="spicy">辣度 ↓</option></select>
+      <div class="lib-sels">
+        <select id="libType"><option value="">全部类型</option><option>硬菜</option><option>小炒</option><option>素菜</option><option>汤羹</option><option>主食</option><option>火锅</option></select>
+        <select id="libSort"><option value="def">默认排列</option><option value="time">耗时 ↑</option><option value="diff">难度 ↓</option><option value="spicy">辣度 ↓</option></select>
+      </div>
     </div>
     <div class="lib-zones rv" id="libZones"></div>
     <div class="lib-count rv" id="libCount"></div>
     <div class="dgrid" id="dgrid"></div>
+    <button class="rlist-more lib-more" id="libMore" hidden></button>
   </div>
-  <svg class="mountains" viewBox="0 0 1440 150" preserveAspectRatio="none">
-    <path d="M0 150 L0 95 Q180 40 360 88 T720 70 T1080 92 T1440 60 L1440 150Z" fill="#26211b" opacity=".05"/>
-    <path d="M0 150 L0 115 Q240 70 480 110 T960 100 T1440 118 L1440 150Z" fill="#26211b" opacity=".07"/>
-    <path d="M0 150 L0 132 Q360 100 720 128 T1440 122 L1440 150Z" fill="#26211b" opacity=".09"/>
-  </svg>
+  <div class="view-scenery" aria-hidden="true"><img src="assets/ink/ink-landscape.webp" alt=""></div>
 </section>
 </main>
 
 <footer>
   <span class="seal">灶</span>
   <span class="ft">灶上山河 · 一箸一碟，皆是山河</span>
-  <small>风味分区为美食示意，非标准测绘地图 · 食材配比按人数动态换算</small>
+  <small>风味分区为美食示意 · 食材配比按人数动态换算</small>
 </footer>
 </div>
 
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ==================== Mobile-First Guohua Ink Cover ==================== -->
 <div id="gate" aria-label="首页">
-  <div class="gate-mist m1"></div><div class="gate-mist m2"></div>
-  <svg class="gate-mount" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 260 L0 150 Q180 70 360 140 T720 110 T1080 150 T1440 90 L1440 260Z" fill="#26211b" opacity=".06"/>
-    <path d="M0 260 L0 190 Q240 120 480 180 T960 165 T1440 195 L1440 260Z" fill="#26211b" opacity=".09"/>
-    <path d="M0 260 L0 225 Q360 170 720 210 T1440 205 L1440 260Z" fill="#26211b" opacity=".13"/>
-  </svg>
+  <!-- Base Layer: Rice Paper Grain + Subtle Dry-Brush Wash + Antique Book Vignette -->
+  <div class="gate-paper" aria-hidden="true"></div>
+  <div class="gate-brush-bg" aria-hidden="true"></div>
+  <div class="gate-vignette" aria-hidden="true"></div>
+
+  <!-- Midground: Rising Faint Ink Cooking Smoke / Mist (soft borderless wisps) -->
+  <div class="gate-smoke-wrap" aria-hidden="true">
+    <span class="smoke-wisp w1"></span>
+    <span class="smoke-wisp w2"></span>
+    <span class="smoke-wisp w3"></span>
+    <span class="smoke-wisp w4"></span>
+  </div>
+
+  <!-- Far/Midground Bottom 25%: Layered Ink Mountains (multiply blend) -->
+  <div class="gate-scenery" aria-hidden="true">
+    <img class="gate-landscape" src="assets/ink/ink-landscape.webp" alt="">
+  </div>
+
+  <!-- Top Utility -->
   <button class="snd gate-snd" id="gateSnd" title="音效开关" aria-label="音效开关">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a4.5 4.5 0 010 7" class="w1"/><path d="M18.5 6a8 8 0 010 12" class="w2"/></svg>
   </button>
+
+  <!-- Main Vertical Mobile Composition -->
   <div class="gate-in">
-    <div class="gate-brand">
-      <span class="seal">灶</span>
-      <h1>灶上山河</h1>
-      <p>做饭模拟器 · 今晚怎么吃</p>
+    <!-- Centerpiece: Vertical Calligraphy + Guohua Colophon & Cinnabar Seal -->
+    <header class="gate-hero">
+      <div class="gate-colophon" aria-label="题款">
+        <p class="v-poem">一箸烟火，寻味山河</p>
+        <span class="seal gate-seal" aria-hidden="true">灶</span>
+      </div>
+      <div class="gate-title-col">
+        <h1 class="v-title">灶上山河</h1>
+        <span class="v-en" aria-hidden="true">做饭模拟器</span>
+      </div>
+    </header>
+
+    <!-- Lower-Half Thumb Zone: Flying-White Brushstroke Ink Rings -->
+    <div class="gate-dock">
+      <div class="bubbles">
+        <button class="bubble" id="bubPrep" style="--bc:#466d50">
+          <svg viewBox="0 0 160 160" aria-hidden="true">
+            <circle class="b-fill" cx="80" cy="80" r="61"/>
+            <!-- Soft ink bleed halo -->
+            <path class="b-bleed" d="M 80 16 C 118 14, 146 44, 144 82 C 142 120, 114 146, 76 144 C 38 142, 14 114, 17 76 C 19 42, 46 19, 77 17"/>
+            <!-- Main bold-to-dry flying-white brush enso -->
+            <path class="b-enso-main" d="M 74 17 C 112 13, 144 41, 144 79 C 144 117, 115 145, 78 144 C 41 143, 16 115, 17 78 C 18 48, 39 24, 67 18"/>
+            <!-- Dry-brush feibai split bristles -->
+            <path class="b-feibai" d="M 106 24 C 129 36, 143 58, 142 84 C 141 111, 121 134, 93 141"/>
+            <path class="b-feibai f2" d="M 48 134 C 26 121, 16 97, 19 72 C 21 50, 35 32, 56 23"/>
+            <!-- Subtle ink flick specks -->
+            <circle class="b-speck" cx="147" cy="61" r="1.7"/>
+            <circle class="b-speck" cx="24" cy="117" r="1.4"/>
+            <circle class="b-speck" cx="63" cy="14" r="1.2"/>
+          </svg>
+          <span class="b-kicker">备菜</span>
+          <span class="b-t">按菜谱做菜</span>
+          <span class="b-s">有时间 · 照单备菜</span>
+        </button>
+
+        <button class="bubble b2" id="bubPantry" style="--bc:#ab372c">
+          <svg viewBox="0 0 160 160" aria-hidden="true">
+            <circle class="b-fill" cx="80" cy="80" r="61"/>
+            <path class="b-bleed" d="M 86 17 C 122 21, 146 50, 143 86 C 140 122, 110 146, 74 143 C 38 140, 14 110, 17 74 C 20 40, 48 15, 84 17"/>
+            <path class="b-enso-main" d="M 88 18 C 123 23, 145 53, 142 88 C 139 123, 108 146, 73 143 C 38 140, 15 110, 18 75 C 21 44, 46 21, 78 17"/>
+            <path class="b-feibai" d="M 122 38 C 139 56, 145 81, 138 106 C 131 128, 109 142, 84 143"/>
+            <path class="b-feibai f2" d="M 38 124 C 21 107, 15 82, 22 57 C 28 38, 46 24, 68 19"/>
+            <circle class="b-speck" cx="145" cy="102" r="1.6"/>
+            <circle class="b-speck" cx="19" cy="52" r="1.5"/>
+            <circle class="b-speck" cx="96" cy="14" r="1.1"/>
+          </svg>
+          <span class="b-kicker">看料</span>
+          <span class="b-t">按食材做菜</span>
+          <span class="b-s">没时间 · 看料下锅</span>
+        </button>
+      </div>
+      <p class="gate-hint">轻触墨环 · 启今晚灶火</p>
     </div>
-    <div class="bubbles">
-      <button class="bubble" id="bubPrep" style="--bc:#4f7d5a">
-        <svg viewBox="0 0 160 160" aria-hidden="true"><circle class="b-bleed" cx="80" cy="80" r="62"/><circle class="b-ring" cx="80" cy="80" r="62"/></svg>
-        <span class="b-t">按菜谱做菜</span><span class="b-s">有时间 · 照单备菜</span>
-      </button>
-      <button class="bubble b2" id="bubPantry" style="--bc:#b03a2e">
-        <svg viewBox="0 0 160 160" aria-hidden="true"><circle class="b-bleed" cx="80" cy="80" r="62"/><circle class="b-ring" cx="80" cy="80" r="62"/></svg>
-        <span class="b-t">按食材做菜</span><span class="b-s">没时间 · 看料下锅</span>
-      </button>
-    </div>
-    <p class="gate-hint">点一枚墨泡，晕开今晚的灶火</p>
   </div>
 </div>
 
