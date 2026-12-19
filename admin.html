@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f2ead9">
+<title>灶上山河 · 菜谱申诉管理端</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f2ead9; --card:#f8f2e4; --ink:#241e18; --ink-2:#4a4036; --ink-3:#7a746c;
+  --line:#cbbca0; --cinnabar:#ab372c; --green:#466d50; --gold:#b87e22; --teal:#1f5e52;
+  --disp:"Ma Shan Zheng","Noto Serif SC",serif; --serif:"Noto Serif SC",serif;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; font-family:var(--serif); color:var(--ink);
+  background:radial-gradient(circle at 18% 8%,rgba(217,164,65,.12),transparent 42%), var(--paper);
+  min-height:100vh; padding:0 0 48px;
+}
+.top{
+  position:sticky; top:0; z-index:20;
+  background:rgba(242,234,217,.94); backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line); padding:12px 16px;
+}
+.top-in{max-width:1120px; margin:0 auto; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.brand{display:flex; align-items:center; gap:9px; text-decoration:none; color:var(--ink)}
+.seal{
+  width:34px; height:34px; border-radius:7px; background:var(--cinnabar); color:#f8f2e4;
+  font-family:var(--disp); font-size:20px; display:inline-flex; align-items:center; justify-content:center;
+  box-shadow:0 3px 10px rgba(171,55,44,.22); flex:none;
+}
+.brand b{font-family:var(--disp); font-size:21px; font-weight:400; letter-spacing:2px; display:block; line-height:1.05}
+.brand small{font-size:11px; color:var(--ink-3); letter-spacing:.5px}
+.sp{flex:1}
+.top-acts{display:flex; gap:8px; flex-wrap:wrap}
+.btn{
+  font-family:inherit; font-size:12.5px; padding:7px 12px; border-radius:8px; cursor:pointer;
+  border:1px solid var(--line); background:var(--card); color:var(--ink-2); text-decoration:none;
+  display:inline-flex; align-items:center; gap:5px; transition:.16s;
+}
+.btn:hover{border-color:var(--cinnabar); color:var(--cinnabar)}
+.btn.pri{background:var(--cinnabar); border-color:var(--cinnabar); color:#f8f2e4; font-weight:600}
+.btn.pri:hover{opacity:.92; color:#f8f2e4}
+.btn.ok{background:var(--green); border-color:var(--green); color:#f8f2e4; font-weight:600}
+.btn.ok:hover{opacity:.92; color:#f8f2e4}
+.btn.danger{border-color:rgba(171,55,44,.4); color:var(--cinnabar)}
+.wrap{max-width:1120px; margin:0 auto; padding:16px}
+.kpis{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:14px}
+.kpi{
+  background:var(--card); border:1px solid var(--line); border-radius:11px; padding:11px 14px;
+  box-shadow:0 4px 14px rgba(58,38,18,.05);
+}
+.kpi b{font-size:24px; display:block; line-height:1.15}
+.kpi span{font-size:12px; color:var(--ink-3)}
+.kpi.k-pen b{color:var(--gold)}
+.kpi.k-ok b{color:var(--teal)}
+.kpi.k-rej b{color:var(--ink-3)}
+.bar{
+  background:var(--card); border:1px solid var(--line); border-radius:11px; padding:10px 12px;
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;
+}
+.tabs{display:flex; gap:6px; flex-wrap:wrap}
+.tab{
+  font-family:inherit; font-size:12.5px; padding:6px 11px; border-radius:18px; cursor:pointer;
+  border:1px solid var(--line); background:var(--paper); color:var(--ink-2);
+}
+.tab.on{background:var(--ink); border-color:var(--ink); color:#f8f2e4; font-weight:600}
+.bar select,.bar input{
+  font-family:inherit; font-size:13px; color:var(--ink); background:#fbf7ee;
+  border:1px solid var(--line); border-radius:8px; padding:6px 10px; outline:none;
+}
+.bar input{flex:1; min-width:180px}
+.bar input:focus,.bar select:focus{border-color:var(--cinnabar)}
+.list{display:flex; flex-direction:column; gap:14px}
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px;
+  box-shadow:0 6px 20px rgba(58,38,18,.06);
+}
+.card-head{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  padding-bottom:10px; margin-bottom:12px; border-bottom:1px dashed rgba(154,136,108,.5);
+}
+.card-head h3{margin:0; font-size:17px; font-weight:700}
+.tag{font-size:11px; padding:2px 8px; border-radius:12px; border:1px solid var(--line); background:var(--paper); color:var(--ink-2)}
+.st{font-size:11.5px; padding:2px 8px; border-radius:5px; font-weight:600}
+.ap-st-pending{background:rgba(217,164,65,.2); color:#8a5a18}
+.ap-st-approved{background:rgba(47,125,110,.15); color:var(--teal)}
+.ap-st-rejected{background:rgba(122,116,108,.18); color:#5c554e}
+.meta{margin-left:auto; font-size:11.5px; color:var(--ink-3)}
+.grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.box{
+  background:rgba(242,234,217,.52); border:1px solid rgba(203,188,160,.75);
+  border-radius:9px; padding:10px 12px; font-size:12.5px; line-height:1.6;
+}
+.box h4{margin:0 0 6px; font-size:12.5px; color:var(--ink-3); font-weight:600; display:flex; align-items:center; justify-content:space-between}
+.box.appeal-box{background:rgba(171,55,44,.04); border-color:rgba(171,55,44,.28)}
+.box.appeal-box h4{color:var(--cinnabar)}
+.ap-text{white-space:pre-wrap; word-break:break-word; color:var(--ink); font-size:13px; margin:4px 0 6px}
+.ing-line{font-size:12px; color:var(--ink-2); margin-bottom:6px}
+.steps-mini{margin:4px 0 6px; padding-left:18px; color:var(--ink-2)}
+.steps-mini li{margin-bottom:3px}
+.tip-mini{font-size:11.5px; color:var(--ink-3); padding-top:5px; border-top:1px dashed rgba(154,136,108,.4)}
+.rev-panel{
+  margin-top:12px; padding-top:12px; border-top:1px solid rgba(203,188,160,.75);
+  display:flex; flex-direction:column; gap:8px;
+}
+.rev-row{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.fld{display:flex; flex-direction:column; gap:4px}
+.fld label{font-size:11.5px; color:var(--ink-3); font-weight:500}
+.fld input,.fld textarea{
+  width:100%; font-family:inherit; font-size:12.5px; color:var(--ink);
+  background:#fbf7ee; border:1px solid var(--line); border-radius:8px; padding:7px 9px; outline:none;
+}
+.fld textarea{min-height:66px; resize:vertical; line-height:1.5}
+.fld input:focus,.fld textarea:focus{border-color:var(--cinnabar)}
+details.adv{
+  border:1px dashed rgba(70,109,80,.4); border-radius:8px; padding:7px 10px; background:rgba(70,109,80,.05);
+}
+details.adv summary{cursor:pointer; font-size:12px; color:var(--green); font-weight:600}
+details.adv .adv-in{margin-top:8px; display:flex; flex-direction:column; gap:8px}
+.rev-acts{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:2px}
+.rev-acts .sp{flex:1}
+.empty{
+  background:var(--card); border:1px dashed var(--line); border-radius:12px; padding:36px 20px;
+  text-align:center; color:var(--ink-3); line-height:1.8; font-size:13.5px;
+}
+.modal-bg{
+  position:fixed; inset:0; z-index:60; background:rgba(36,30,24,.5); backdrop-filter:blur(2px);
+  display:none; align-items:center; justify-content:center; padding:16px;
+}
+.modal-bg.show{display:flex}
+.modal{
+  width:min(560px,100%); background:var(--card); border:1px solid var(--line);
+  border-radius:12px; padding:16px; box-shadow:0 16px 40px rgba(36,30,24,.25);
+}
+.modal h3{margin:0 0 8px; font-size:16px}
+.modal textarea{
+  width:100%; min-height:170px; font-family:monospace; font-size:12px;
+  background:#fbf7ee; border:1px solid var(--line); border-radius:8px; padding:9px; outline:none;
+}
+.modal-acts{display:flex; gap:8px; justify-content:flex-end; margin-top:10px; flex-wrap:wrap}
+.toast{
+  position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(16px);
+  background:var(--ink); color:#f8f2e4; padding:9px 16px; border-radius:20px; font-size:12.5px;
+  opacity:0; pointer-events:none; transition:.22s; z-index:90;
+}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+.lock{
+  max-width:380px; margin:70px auto; background:var(--card); border:1px solid var(--line);
+  border-radius:12px; padding:22px; text-align:center;
+}
+.lock input{width:100%; margin:12px 0; padding:9px 11px; border:1px solid var(--line); border-radius:8px; font-family:inherit; font-size:14px}
+@media (max-width: 780px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid,.rev-row{grid-template-columns:1fr}
+  .meta{width:100%; margin-left:0}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html">
+      <span class="seal">审</span>
+      <span><b>灶上山河 · 管理端</b><small>菜谱纠错与地域做法申诉审核工作台</small></span>
+    </a>
+    <span class="sp"></span>
+    <div class="top-acts">
+      <button class="btn" id="btnImport" type="button">导入工单 JSON</button>
+      <button class="btn" id="btnExportAll" type="button">导出全部备份</button>
+      <button class="btn ok" id="btnExportPatch" type="button">导出已采纳补丁</button>
+      <a class="btn" href="index.html">← 返回灶台</a>
+    </div>
+  </div>
+</header>
+
+<div id="lockBox" class="lock" hidden>
+  <span class="seal" style="margin:0 auto 10px">审</span>
+  <h3 style="margin:0 0 6px">管理端审核验证</h3>
+  <div style="font-size:12.5px;color:var(--ink-3)">请输入管理口令后进入申诉审核工作台</div>
+  <input id="passInp" type="password" placeholder="输入管理口令">
+  <button class="btn pri" id="passBtn" type="button" style="width:100%;justify-content:center">进入审核</button>
+</div>
+
+<main class="wrap" id="mainWrap">
+  <section class="kpis" id="kpis"></section>
+
+  <section class="bar">
+    <div class="tabs" id="stTabs">
+      <button class="tab on" data-st="all" type="button">全部</button>
+      <button class="tab" data-st="pending" type="button">待审核</button>
+      <button class="tab" data-st="approved" type="button">已采纳</button>
+      <button class="tab" data-st="rejected" type="button">已驳回</button>
+    </div>
+    <select id="typeFilter" aria-label="按申诉类型筛选">
+      <option value="">全部类型</option>
+      <option value="method">做法有误</option>
+      <option value="ingredient">配料/用量有误</option>
+      <option value="regional">地域做法差异</option>
+      <option value="other">安全/其他建议</option>
+    </select>
+    <input id="kwFilter" type="text" placeholder="搜菜名、地域、申诉内容或工单号…">
+  </section>
+
+  <section class="list" id="appealList"></section>
+</main>
+
+<div class="modal-bg" id="importModal">
+  <div class="modal">
+    <h3>导入用户申诉工单（JSON）</h3>
+    <div style="font-size:12px;color:var(--ink-3);margin-bottom:8px">支持粘贴单条工单 JSON 或备份文件数组；若已有相同工单号会自动去重。</div>
+    <textarea id="importText" placeholder='粘贴 JSON，例如 {"id":"AP-...","dishId":17,"dishName":"麻婆豆腐","type":"regional","region":"成都","content":"..."}'></textarea>
+    <div class="modal-acts">
+      <label class="btn" style="margin-right:auto">选择本地 JSON 文件<input id="importFile" type="file" accept=".json,application/json" hidden></label>
+      <button class="btn" id="importCancel" type="button">取消</button>
+      <button class="btn pri" id="importConfirm" type="button">确认导入</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data/dishes.js"></script>
+<script src="js/appeal.js"></script>
+<script>
+(function(){
+  "use strict";
+  const esc = ZaoAppeal.escapeHTML;
+  let curSt = "all", curType = "", curKw = "";
+
+  const toastEl = document.getElementById("toast");
+  let toastTimer = null;
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2400);
+  }
+
+  function downloadJSON(filename, obj){
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function fmtAmtSimple(q, u){
+    if(!q) return u || "适量";
+    return q + (u || "");
+  }
+
+  function render(){
+    const all = ZaoAppeal.list();
+    const pen = all.filter(x => x.status === "pending").length;
+    const app = all.filter(x => x.status === "approved").length;
+    const rej = all.filter(x => x.status === "rejected").length;
+
+    document.getElementById("kpis").innerHTML =
+      "<div class='kpi k-pen'><b>" + pen + "</b><span>待审核申诉</span></div>" +
+      "<div class='kpi k-ok'><b>" + app + "</b><span>已采纳生效</span></div>" +
+      "<div class='kpi k-rej'><b>" + rej + "</b><span>已驳回</span></div>" +
+      "<div class='kpi'><b>" + all.length + "</b><span>申诉总计</span></div>";
+
+    const q = curKw.toLowerCase();
+    const filtered = all.filter(it => {
+      if(curSt !== "all" && it.status !== curSt) return false;
+      if(curType && it.type !== curType) return false;
+      if(q){
+        const hay = [it.id, it.dishName, it.zoneName, it.region, it.content, it.author, it.reviewNote].join(" ").toLowerCase();
+        if(!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const box = document.getElementById("appealList");
+    if(!filtered.length){
+      box.innerHTML = "<div class='empty'>当前筛选条件下暂无申诉记录。<br>可在前台 <a href='index.html' style='color:var(--cinnabar)'>灶上山河</a> 任意菜品详情页底部提交测试申诉，或点击右上角「导入工单 JSON」导入外部反馈。</div>";
+      return;
+    }
+
+    box.innerHTML = filtered.map(it => {
+      const d = (typeof D !== "undefined" && D[it.dishId]) ? D[it.dishId] : null;
+      const zName = d && typeof ZONES !== "undefined" && ZONES[d.z] ? ZONES[d.z].name : (it.zoneName || "未知菜系");
+      const stMeta = ZaoAppeal.STATUS[it.status] || ZaoAppeal.STATUS.pending;
+      const tpMeta = ZaoAppeal.TYPES[it.type] || { label: "申诉" };
+      const patch = it.applyPatch || {};
+      const defaultRegNote = patch.regionalNote || (it.type === "regional" ? it.content : "");
+      const customStepsTxt = Array.isArray(patch.customSteps) && patch.customSteps.length ? patch.customSteps.join("\n") : "";
+
+      const dishBox = d
+        ? "<div class='box'><h4><span>原菜谱现行版本（ID " + d.id + "）</span><span>" + esc(d.st || "") + " · " + d.m + "分钟</span></h4>" +
+            "<div class='ing-line'><b>单人配料：</b>" + d.ing.map(g => esc(g[0]) + " " + esc(fmtAmtSimple(g[1], g[2]))).join("、") + "</div>" +
+            "<ol class='steps-mini'>" + d.steps.map(s => "<li>" + esc(s) + "</li>").join("") + "</ol>" +
+            "<div class='tip-mini'><b>火候提示：</b>" + esc(d.tip || "—") + "</div></div>"
+        : "<div class='box'><h4>原菜谱信息</h4>未在当前菜库找到 ID=" + esc(it.dishId) + " 的菜品。</div>";
+
+      const appealBox =
+        "<div class='box appeal-box'><h4><span>用户申诉内容</span><span>" + esc(tpMeta.label) + (it.region ? (" · " + esc(it.region)) : "") + "</span></h4>" +
+          "<div class='ap-text'>" + esc(it.content) + "</div>" +
+          "<div class='tip-mini'>工单号：" + esc(it.id) + " · 提交时间：" + esc(ZaoAppeal.fmtTime(it.createdAt)) +
+          (it.author ? (" · 称呼/依据：" + esc(it.author)) : "") +
+          (it.reviewedAt ? ("<br>最近审核：" + esc(ZaoAppeal.fmtTime(it.reviewedAt))) : "") +
+          "</div></div>";
+
+      return "<article class='card' data-id='" + esc(it.id) + "'>" +
+        "<div class='card-head'>" +
+          "<span class='st " + stMeta.cls + "'>" + stMeta.label + "</span>" +
+          "<h3>" + esc(it.dishName || (d ? d.n : "未知菜品")) + "</h3>" +
+          "<span class='tag'>" + esc(zName) + "</span>" +
+          "<span class='tag'>" + esc(tpMeta.label) + "</span>" +
+          (it.region ? ("<span class='tag'>地域：" + esc(it.region) + "</span>") : "") +
+          "<span class='meta'>" + esc(it.id) + "</span>" +
+        "</div>" +
+        "<div class='grid'>" + dishBox + appealBox + "</div>" +
+        "<div class='rev-panel'>" +
+          "<div class='rev-row'>" +
+            "<div class='fld'><label>审核意见（将展示给用户）</label><input class='r-note' type='text' value='" + esc(it.reviewNote || "") + "' placeholder='如：核实川南确有此做法，已采纳为地域补充 / 经核对原比例无误'></div>" +
+            "<div class='fld'><label>采纳为「地域补充/修订说明」（通过后自动在前台展示，留空则不展示）</label><input class='r-reg' type='text' value='" + esc(defaultRegNote) + "' placeholder='可提炼一句精炼的地域做法说明或纠错补充'></div>" +
+          "</div>" +
+          "<details class='adv'" + ((patch.customTip || customStepsTxt) ? " open" : "") + "><summary>高级修订：直接覆盖前台显示的「火候提示」或「做菜步骤」（选填）</summary>" +
+            "<div class='adv-in'>" +
+              "<div class='fld'><label>修订后火候提示（留空沿用原版）</label><input class='r-tip' type='text' value='" + esc(patch.customTip || "") + "' placeholder='填写修订后的专属火候提示'></div>" +
+              "<div class='fld'><label>修订后步骤（每行一步；留空沿用原版）</label><textarea class='r-steps' placeholder='每行写一步完整操作，审核通过后前台立即生效预览，并会写入导出补丁'>" + esc(customStepsTxt) + "</textarea></div>" +
+            "</div>" +
+          "</details>" +
+          "<div class='rev-acts'>" +
+            "<button class='btn ok act-approve' type='button'>通过并采纳</button>" +
+            "<button class='btn act-reject' type='button'>驳回申诉</button>" +
+            (it.status !== "pending" ? "<button class='btn act-reset' type='button'>退回待审</button>" : "") +
+            "<span class='sp'></span>" +
+            "<button class='btn danger act-del' type='button'>删除</button>" +
+          "</div>" +
+        "</div>" +
+      "</article>";
+    }).join("");
+
+    box.querySelectorAll(".card").forEach(card => {
+      const id = card.dataset.id;
+      const readForm = () => {
+        const reviewNote = (card.querySelector(".r-note").value || "").trim();
+        const regionalNote = (card.querySelector(".r-reg").value || "").trim();
+        const customTip = (card.querySelector(".r-tip").value || "").trim();
+        const customSteps = (card.querySelector(".r-steps").value || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        return { reviewNote, applyPatch: { regionalNote, customTip, customSteps } };
+      };
+      card.querySelector(".act-approve").addEventListener("click", () => {
+        const f = readForm();
+        ZaoAppeal.review(id, { status: "approved", reviewNote: f.reviewNote || "已审核采纳", applyPatch: f.applyPatch });
+        showToast("已通过并采纳（" + id + "），前台刷新可见");
+        render();
+      });
+      card.querySelector(".act-reject").addEventListener("click", () => {
+        const f = readForm();
+        if(!f.reviewNote){ showToast("请先填写驳回原因再点击驳回"); card.querySelector(".r-note").focus(); return; }
+        ZaoAppeal.review(id, { status: "rejected", reviewNote: f.reviewNote, applyPatch: null });
+        showToast("已驳回申诉（" + id + "）");
+        render();
+      });
+      const rs = card.querySelector(".act-reset");
+      if(rs) rs.addEventListener("click", () => {
+        const f = readForm();
+        ZaoAppeal.review(id, { status: "pending", reviewNote: f.reviewNote, applyPatch: null });
+        showToast("已退回待审核（" + id + "）");
+        render();
+      });
+      card.querySelector(".act-del").addEventListener("click", () => {
+        if(!confirm("确认删除工单 " + id + "？删除后将同时移除该工单对应的前台采纳补充。")) return;
+        ZaoAppeal.remove(id);
+        showToast("已删除工单 " + id);
+        render();
+      });
+    });
+  }
+
+  // Filters
+  document.getElementById("stTabs").addEventListener("click", e => {
+    const b = e.target.closest(".tab"); if(!b) return;
+    curSt = b.dataset.st || "all";
+    document.querySelectorAll("#stTabs .tab").forEach(t => t.classList.toggle("on", t === b));
+    render();
+  });
+  document.getElementById("typeFilter").addEventListener("change", e => { curType = e.target.value; render(); });
+  document.getElementById("kwFilter").addEventListener("input", e => { curKw = e.target.value.trim(); render(); });
+
+  // Export & Import
+  document.getElementById("btnExportAll").addEventListener("click", () => {
+    downloadJSON("灶上山河_全部申诉备份.json", ZaoAppeal.exportAll());
+    showToast("已导出全部申诉备份 JSON");
+  });
+  document.getElementById("btnExportPatch").addEventListener("click", () => {
+    const patch = ZaoAppeal.exportApprovedPatch();
+    if(!patch.count){ showToast("当前暂无已采纳记录可导出"); return; }
+    downloadJSON("灶上山河_已采纳菜谱补丁.json", patch);
+    showToast("已导出 " + patch.count + " 条已采纳补丁 JSON");
+  });
+
+  const impModal = document.getElementById("importModal");
+  const impText = document.getElementById("importText");
+  document.getElementById("btnImport").addEventListener("click", () => { impText.value = ""; impModal.classList.add("show"); });
+  document.getElementById("importCancel").addEventListener("click", () => impModal.classList.remove("show"));
+  impModal.addEventListener("click", e => { if(e.target === impModal) impModal.classList.remove("show"); });
+  document.getElementById("importFile").addEventListener("change", e => {
+    const file = e.target.files && e.target.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { impText.value = String(reader.result || ""); };
+    reader.readAsText(file, "utf-8");
+    e.target.value = "";
+  });
+  document.getElementById("importConfirm").addEventListener("click", () => {
+    try{
+      const n = ZaoAppeal.importJSON(impText.value);
+      impModal.classList.remove("show");
+      render();
+      showToast(n ? ("成功导入 " + n + " 条新申诉工单") : "没有可导入的新工单（可能已存在）");
+    }catch(err){
+      showToast("JSON 格式有误，请检查后重试");
+    }
+  });
+
+  // Optional passcode gate
+  const pass = ZaoAppeal.config.adminPasscode;
+  const lockBox = document.getElementById("lockBox");
+  const mainWrap = document.getElementById("mainWrap");
+  if(pass){
+    mainWrap.hidden = true;
+    lockBox.hidden = false;
+    const unlock = () => {
+      if(document.getElementById("passInp").value === pass){
+        lockBox.hidden = true; mainWrap.hidden = false; render();
+      }else{
+        showToast("口令不正确");
+      }
+    };
+    document.getElementById("passBtn").addEventListener("click", unlock);
+    document.getElementById("passInp").addEventListener("keydown", e => { if(e.key === "Enter") unlock(); });
+  }else{
+    render();
+  }
+
+  window.addEventListener("storage", render);
+})();
+</script>
+</body>
+</html>

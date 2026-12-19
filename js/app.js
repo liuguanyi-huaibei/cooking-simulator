@@ -424,7 +424,7 @@ function buildMap(){
     const path=document.createElementNS(NS,"path");
     path.setAttribute("d",p.d);path.setAttribute("class","prov");path.setAttribute("fill","url(#w"+i+")");
     path.setAttribute("fill-opacity","0.08");path.dataset.i=i;path.dataset.z=p.z;
-    path.setAttribute("tabindex","-1");path.setAttribute("role","button");path.setAttribute("aria-label",p.n+" · "+ZONES[p.z].name);
+    path.setAttribute("role","button");path.setAttribute("aria-label",p.n+" · "+ZONES[p.z].name);
     fillG.appendChild(path);provEls.push(path);outD+=p.d;
     path.addEventListener("mouseenter",e=>{showTip(e,p);if(labelEls[p.z])labelEls[p.z].classList.add("hov")});
     path.addEventListener("mousemove",moveTip);
@@ -920,6 +920,120 @@ function toggleMenuDish(id){
   sStamp();
   openDish(id,null);
 }
+function buildBeginnerGuideHTML(d){
+  const txt=(d.steps||[]).join(" ")+" "+(d.tip||"");
+  const ingStr=(d.ing||[]).map(g=>g[0]).join(" ");
+  const items=[];
+  if(/炸|油温|成热|复炸|滑油/.test(txt)) items.push("<b>筷子测油温</b>：插干燥木筷——四成温油微冒细泡（滑肉/滑鱼）；六成热迅速冒密集小泡（初炸定型）；七八成热微冒青烟急翻泡（高温复炸逼油）。");
+  if(/焯水|焯沸|撇沫|撇净/.test(txt)) items.push("<b>冷热水焯水</b>：猪牛羊鸡鸭与骨类一律<b>冷水下锅</b>煮沸撇沫逼血水；绿叶菜、笋、豆腐等<b>水沸下锅</b>快焯护色去涩。");
+  if(/上浆|滑散|抓黏/.test(txt)) items.push("<b>嫩肉上浆</b>：肉丝/肉片逆纹切，加底味与少许清水顺同一方向抓至吸干发黏，再拌淀粉，最后淋半勺油封浆防粘锅。");
+  if(/勾.*芡|水淀粉/.test(txt)) items.push("<b>水淀粉勾芡</b>：按约 1 勺淀粉兑 3 勺清水调匀，临下锅前再搅一次防沉底；转中大火沿锅边分次淋入并轻推至亮稠。");
+  if(/糖色|琥珀|枣红/.test(txt)) items.push("<b>炒糖色不发苦</b>：全程极小火炒至糖融化、大泡转细密小泡呈琥珀枣红色，立刻下肉翻炒或冲热开水，多等5秒就易焦苦。");
+  if(/炖|焖|煨|蒸|烤|卤/.test(txt)) items.push("<b>判断熟透</b>：厚肉/整腿用筷子或竹签扎入最厚近骨处，轻松穿透且无血水即熟；炖煮中途补水务必加<b>热开水</b>防肉变柴。");
+  if(/酸菜|咸肉|腊肉|火腿|榨菜|梅干菜|豆瓣酱|雪菜|糟辣椒|菜脯/.test(ingStr)) items.push("<b>防咸小诀窍</b>：本菜含腌腊/酱料底盐，烹制尾段务必先尝汤汁咸度再决定是否补盐。");
+  if(/四季豆|豆角|牛肝菌|野生菌|杂菌|鸡枞|白果|鱼胆|蟹鳃/.test(txt+ingStr)) items.push("<b>安全红线</b>：豆角/菌菇类务必彻底加热熟透绝不半生尝味；蟹鳃胃肠与鱼胆须摘净。");
+  if(!items.length) items.push("<b>新手备菜原则</b>：开火前先把葱姜蒜、配菜和碗汁全部切好兑好放手边，下锅按步骤顺手投放就不慌乱。");
+  const body=items.slice(0,4).map(x=>"<li>"+x+"</li>").join("");
+  return "<details class='dw-guide'><summary>新手入厨速查 · 本菜关键技巧（点开查看）</summary><ul>"+body+"</ul></details>";
+}
+function buildAdoptedHTML(d){
+  if(!window.ZaoAppeal)return "";
+  const ov=ZaoAppeal.getOverride(d.id);
+  if(!ov||!ov.regionalNotes||!ov.regionalNotes.length)return "";
+  const esc=ZaoAppeal.escapeHTML;
+  const items=ov.regionalNotes.map(n=>"<div class='ad-item'><span class='ad-tag'>"+esc(n.region)+"</span>"+esc(n.text)+"</div>").join("");
+  return "<div class='dw-adopted'><b>已采纳用户地域/修订补充：</b>"+items+"</div>";
+}
+function buildAppealHTML(d){
+  if(!window.ZaoAppeal)return "";
+  const esc=ZaoAppeal.escapeHTML;
+  const items=ZaoAppeal.listByDish(d.id);
+  const cnt=items.length;
+  const typesHTML=Object.entries(ZaoAppeal.TYPES).map(([k,v],i)=>"<button type='button' class='ap-type"+(i===0?" on":"")+"' data-type='"+k+"'>"+esc(v.label)+"</button>").join("");
+  const listHTML=cnt?("<div class='ap-list'>"+items.slice(0,5).map(it=>{
+    const st=ZaoAppeal.STATUS[it.status]||ZaoAppeal.STATUS.pending;
+    const tp=ZaoAppeal.TYPES[it.type]?ZaoAppeal.TYPES[it.type].label:"申诉";
+    const reg=it.region?(" · "+esc(it.region)):"";
+    const rev=it.reviewNote?("<div class='ap-rev'>管理端审核意见："+esc(it.reviewNote)+"</div>"):"";
+    return "<div class='ap-card'><div class='ap-card-h'><span class='ap-st "+st.cls+"'>"+st.label+"</span><b>"+esc(tp)+reg+"</b><span class='ap-id'>"+esc(it.id)+"</span><button type='button' class='ap-copy' data-copy='"+esc(it.id)+"'>复制工单</button></div><div>"+esc(it.content)+"</div>"+rev+"</div>";
+  }).join("")+"</div>"):"";
+  return "<div class='dw-sec'>做法申诉 <span class='n'>纠错 · 补充地域做法</span></div>"+
+    "<div class='dw-appeal'>"+
+      "<button type='button' class='ap-trigger' id='apToggle'><span>觉得做法有误或当地做法不同？提交申诉</span><span class='ap-arr'>"+(cnt?("已提 "+cnt+" 条 · "):"")+"展开 ▾</span></button>"+
+      "<form class='ap-form' id='apForm' hidden>"+
+        "<div class='ap-types' id='apTypes'>"+typesHTML+"</div>"+
+        "<div class='ap-field'><label for='apRegion'>所属地域 / 流派（选填）</label><input id='apRegion' type='text' maxlength='40' placeholder='如：川南自贡 / 辽西 / 潮汕 / 家里传法'></div>"+
+        "<div class='ap-field'><label for='apContent'>具体说明或建议做法（必填）</label><textarea id='apContent' maxlength='1200' placeholder='请写明哪一步有误、配料用量建议，或家乡特色做法的具体步骤与火候…' required></textarea></div>"+
+        "<div class='ap-field'><label for='apAuthor'>称呼 / 参考依据（选填）</label><input id='apAuthor' type='text' maxlength='40' placeholder='如：本地食客 / 某地老字号做法'></div>"+
+        "<div class='ap-fhint'>提交后将进入管理端待审核队列，审核采纳后将同步修正或补充为地域做法。</div>"+
+        "<div class='ap-btns'><button type='submit' class='ap-sub'>提交申诉（待审核）</button><button type='button' class='ap-can' id='apCancel'>收起</button></div>"+
+      "</form>"+
+      listHTML+
+    "</div>";
+}
+function copyPlainText(txt){
+  const fallback=()=>{try{const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();const ok=document.execCommand("copy");document.body.removeChild(ta);return ok;}catch(_){return false;}};
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(txt).then(()=>true).catch(()=>fallback());
+  }
+  return Promise.resolve(fallback());
+}
+function syncAdminBadge(){
+  const el=document.getElementById("adminEntry");
+  if(!el||!window.ZaoAppeal)return;
+  if(!ZaoAppeal.config.showAdminLink){el.style.display="none";return;}
+  const p=ZaoAppeal.pendingCount();
+  el.innerHTML=p?("管理端审核 <span class='ft-dot'>"+p+"</span>"):"管理端审核";
+}
+function bindAppealUI(d,slot){
+  if(!window.ZaoAppeal)return;
+  const tog=drawer.querySelector("#apToggle");
+  const form=drawer.querySelector("#apForm");
+  if(!tog||!form)return;
+  let selType="method";
+  const setOpen=open=>{
+    form.hidden=!open;
+    const arr=tog.querySelector(".ap-arr");
+    const cnt=ZaoAppeal.listByDish(d.id).length;
+    if(arr)arr.textContent=(cnt?("已提 "+cnt+" 条 · "):"")+(open?"收起 ▴":"展开 ▾");
+    if(open){const ta=form.querySelector("#apContent");if(ta)setTimeout(()=>ta.focus(),60);}
+  };
+  tog.addEventListener("click",()=>setOpen(form.hidden));
+  const can=form.querySelector("#apCancel");
+  if(can)can.addEventListener("click",()=>setOpen(false));
+  form.querySelectorAll(".ap-type").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      selType=btn.dataset.type||"method";
+      form.querySelectorAll(".ap-type").forEach(b=>b.classList.toggle("on",b===btn));
+      const regInp=form.querySelector("#apRegion");
+      if(regInp&&selType==="regional")regInp.placeholder="请填写地域流派，如：川南自贡 / 辽西 / 潮汕";
+    });
+  });
+  form.addEventListener("submit",e=>{
+    e.preventDefault();
+    const region=(form.querySelector("#apRegion").value||"").trim();
+    const content=(form.querySelector("#apContent").value||"").trim();
+    const author=(form.querySelector("#apAuthor").value||"").trim();
+    if(content.length<4){showToast("请至少填写 4 个字的申诉说明");return;}
+    if(selType==="regional"&&!region){showToast("地域做法申诉请填写所属地域或流派");form.querySelector("#apRegion").focus();return;}
+    try{
+      const rec=ZaoAppeal.submit({dishId:d.id,dishName:d.n,zone:d.z,zoneName:ZONES[d.z]?ZONES[d.z].name:"",type:selType,region,content,author});
+      sStamp();
+      syncAdminBadge();
+      showToast("申诉已提交（"+rec.id+"），等待管理端审核");
+      openDish(d.id,slot);
+    }catch(err){
+      showToast(err&&err.message?err.message:"提交失败，请检查输入");
+    }
+  });
+  drawer.querySelectorAll(".ap-copy").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const it=ZaoAppeal.get(btn.dataset.copy);
+      if(!it)return;
+      copyPlainText(JSON.stringify(it,null,2)).then(ok=>showToast(ok?"已复制申诉工单 JSON，可直接导入管理端":"复制失败，请手动查看管理端"));
+    });
+  });
+}
 function openDish(id,slot){
   const d=D[id];if(!d)return;dwSlot=(slot!=null)?slot:null;
   const z=ZONES[d.z];drawer.style.setProperty("--zc",z.color);
@@ -928,22 +1042,32 @@ function openDish(id,slot){
     ? "<button class='btn-seal' id='dwSwap'>换一道</button>"
     : "<button class='"+(inM?"ghost":"btn-seal")+"' id='dwAddMenu'>"+(inM?"移出今晚菜单":"加入今晚菜单")+"</button>";
   const regTxt=d.reg?(" · "+d.reg):"";
-  const tipHTML=d.tip?("<div class='dw-tip'><b>火候提示：</b>"+d.tip+"</div>"):"";
-  const stHTML=d.st?("<span class='"+(d.st==="重点待核"?"st-warn":"st-badge")+"'>"+d.st+"</span>"):"";
+  const ov=window.ZaoAppeal?ZaoAppeal.getOverride(d.id):null;
+  const showSteps=(ov&&ov.customSteps&&ov.customSteps.length)?ov.customSteps:d.steps;
+  const showTip=(ov&&ov.customTip)?ov.customTip:d.tip;
+  const esc=window.ZaoAppeal?ZaoAppeal.escapeHTML:(s=>String(s));
+  const tipHTML=showTip?("<div class='dw-tip'><b>火候提示：</b>"+esc(showTip)+"</div>"):"";
+  const noteHTML=d.note?("<div class='dw-note'><b>工艺备注：</b>"+esc(d.note)+"</div>"):"";
+  const adoptedHTML=buildAdoptedHTML(d);
+  const stCls=d.st==="重点待核"?"st-warn":(d.st==="已复核"?"st-ok":"st-badge");
+  const stHTML=d.st?("<span class='"+stCls+"'>"+d.st+"</span>"):"";
+  const guideHTML=buildBeginnerGuideHTML({ing:d.ing,steps:showSteps,tip:showTip});
+  const appealHTML=buildAppealHTML(d);
   drawer.innerHTML="<button class='close' aria-label='关闭'>✕</button>"+
     "<div class='dw-zone'><span class='seal'>"+z.name[0]+"</span>"+z.name+regTxt+" · "+z.flavor+"</div>"+
     "<h3>"+d.n+"</h3><p class='desc'>"+d.desc+"</p>"+
     "<div class='dw-stats'><div><b>"+d.m+"′</b><span>耗时</span></div><div><b>"+"★".repeat(d.d)+"</b><span>难度</span></div><div><b style='color:#c3272b'>"+(d.s?"●".repeat(d.s):"—")+"</b><span>"+SP[d.s]+"</span></div><div><b>"+d.p+"–"+d.q+"</b><span>适合人数</span></div></div>"+
     "<div class='dw-sec'>食材 · 按 "+state.people+" 人缩放 <span class='n'>×"+state.people+"</span></div>"+
     "<table class='ing'>"+d.ing.map(g=>"<tr><td>"+g[0]+"</td><td>"+fmtAmt(g[1],g[2])+"</td></tr>").join("")+"</table>"+
-    "<div class='dw-sec'>做法</div><ol class='steps'>"+d.steps.map(s=>"<li>"+s+"</li>").join("")+"</ol>"+
-    tipHTML+
+    "<div class='dw-sec'>做法</div><ol class='steps'>"+showSteps.map(s=>"<li>"+esc(s)+"</li>").join("")+"</ol>"+
+    tipHTML+guideHTML+noteHTML+adoptedHTML+appealHTML+
     "<div class='dw-sec'>标签</div><div class='dw-tags'>"+["<span>"+d.t+"</span>"].concat(d.tags.map(t=>"<span>"+t+"</span>")).join("")+stHTML+"</div>"+
     "<div class='dw-acts'>"+actBtn+"<button class='ghost' id='dwClose'>"+(ticketWrap.classList.contains("show")?"回到菜单签":"关闭")+"</button></div>";
   drawer.querySelector(".close").addEventListener("click",closeDrawer);
   drawer.querySelector("#dwClose").addEventListener("click",closeDrawer);
   const sw=drawer.querySelector("#dwSwap");if(sw)sw.addEventListener("click",swapSlot);
   const am=drawer.querySelector("#dwAddMenu");if(am)am.addEventListener("click",()=>toggleMenuDish(d.id));
+  bindAppealUI(d,dwSlot);
   drawer.classList.add("show");scrim.classList.add("show");syncModalLock();
 }
 function closeDrawer(){drawer.classList.remove("show");scrim.classList.remove("show");dwSlot=null;syncModalLock()}
