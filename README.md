@@ -2,7 +2,7 @@
 
 > 一箸一碟，皆是山河。纯静态、零构建、移动端优先（`390×844`）的中国风水墨配菜、冰箱匹配与菜谱工具，开箱即用。
 
-- **在线体验（前台）**：https://liuguanyi-huaibei.github.io/cooking-simulator/
+- **在线体验（前台）**：https://ming71962-spec.github.io/cooking-simulator/
 - **管理端审核工作台**：`admin.html`（同源浏览器本地试用）
 
 ---
