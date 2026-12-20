@@ -15,6 +15,7 @@
   --disp:"Ma Shan Zheng","Noto Serif SC",serif; --serif:"Noto Serif SC",serif;
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 body{
   margin:0; font-family:var(--serif); color:var(--ink);
   background:radial-gradient(circle at 18% 8%,rgba(217,164,65,.12),transparent 42%), var(--paper);
@@ -47,7 +48,14 @@ body{
 .btn.ok{background:var(--green); border-color:var(--green); color:#f8f2e4; font-weight:600}
 .btn.ok:hover{opacity:.92; color:#f8f2e4}
 .btn.danger{border-color:rgba(171,55,44,.4); color:var(--cinnabar)}
+.btn.sm{font-size:11.5px; padding:4px 9px}
 .wrap{max-width:1120px; margin:0 auto; padding:16px}
+.notice{
+  margin-bottom:12px; padding:9px 12px; border-radius:10px;
+  background:rgba(184,126,34,.1); border:1px dashed rgba(184,126,34,.45);
+  font-size:12px; line-height:1.55; color:var(--ink-2);
+}
+.notice b{color:#8a5a18}
 .kpis{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:14px}
 .kpi{
   background:var(--card); border:1px solid var(--line); border-radius:11px; padding:11px 14px;
@@ -77,37 +85,60 @@ body{
 .list{display:flex; flex-direction:column; gap:14px}
 .card{
   background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px;
-  box-shadow:0 6px 20px rgba(58,38,18,.06);
+  box-shadow:0 6px 20px rgba(58,38,18,.06); min-width:0;
 }
 .card-head{
   display:flex; align-items:center; gap:8px; flex-wrap:wrap;
   padding-bottom:10px; margin-bottom:12px; border-bottom:1px dashed rgba(154,136,108,.5);
 }
-.card-head h3{margin:0; font-size:17px; font-weight:700}
-.tag{font-size:11px; padding:2px 8px; border-radius:12px; border:1px solid var(--line); background:var(--paper); color:var(--ink-2)}
+.card-head h3{margin:0; font-size:17px; font-weight:700; overflow-wrap:anywhere; word-break:break-word}
+.tag{font-size:11px; padding:2px 8px; border-radius:12px; border:1px solid var(--line); background:var(--paper); color:var(--ink-2); max-width:100%; overflow-wrap:anywhere}
+.tag-draft{background:rgba(184,126,34,.14); border-color:rgba(184,126,34,.45); color:#8a5a18; font-weight:600}
+.tag-conflict{background:rgba(171,55,44,.12); border-color:rgba(171,55,44,.45); color:var(--cinnabar); font-weight:600}
 .st{font-size:11.5px; padding:2px 8px; border-radius:5px; font-weight:600}
 .ap-st-pending{background:rgba(217,164,65,.2); color:#8a5a18}
 .ap-st-approved{background:rgba(47,125,110,.15); color:var(--teal)}
 .ap-st-rejected{background:rgba(122,116,108,.18); color:#5c554e}
-.meta{margin-left:auto; font-size:11.5px; color:var(--ink-3)}
-.grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.meta{margin-left:auto; font-size:11.5px; color:var(--ink-3); overflow-wrap:anywhere}
+.conflict-warn{
+  margin-bottom:10px; padding:8px 10px; border-radius:8px; font-size:12px; line-height:1.55;
+  background:rgba(171,55,44,.09); border:1px solid rgba(171,55,44,.38); color:var(--cinnabar);
+  overflow-wrap:anywhere; word-break:break-word;
+}
+.ver-conflict{
+  margin-bottom:10px; padding:10px 12px; border-radius:9px; font-size:12px; line-height:1.55;
+  background:rgba(184,126,34,.12); border:1px solid rgba(184,126,34,.52); color:var(--ink);
+  overflow-wrap:anywhere; word-break:break-word;
+}
+.ver-conflict .vc-title{font-weight:700; color:#8a5a18; margin-bottom:4px}
+.ver-conflict .vc-diff{font-size:11.5px; color:var(--ink-2); margin:4px 0 8px; padding:6px 8px; border-radius:6px; background:rgba(248,242,228,.85); border:1px dashed rgba(154,136,108,.45)}
+.ver-conflict .vc-acts{display:flex; gap:8px; flex-wrap:wrap}
+.bind-chk{
+  display:flex; align-items:flex-start; gap:7px; padding:7px 9px; border-radius:8px;
+  background:rgba(171,55,44,.06); border:1px dashed rgba(171,55,44,.38);
+  font-size:12px; color:var(--cinnabar); cursor:pointer; line-height:1.5;
+}
+.bind-chk input{margin-top:3px; flex:none}
+.grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px}
+.grid > *,.rev-row > *{min-width:0}
 .box{
   background:rgba(242,234,217,.52); border:1px solid rgba(203,188,160,.75);
   border-radius:9px; padding:10px 12px; font-size:12.5px; line-height:1.6;
+  overflow-wrap:anywhere; word-break:break-word;
 }
-.box h4{margin:0 0 6px; font-size:12.5px; color:var(--ink-3); font-weight:600; display:flex; align-items:center; justify-content:space-between}
+.box h4{margin:0 0 6px; font-size:12.5px; color:var(--ink-3); font-weight:600; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap}
 .box.appeal-box{background:rgba(171,55,44,.04); border-color:rgba(171,55,44,.28)}
 .box.appeal-box h4{color:var(--cinnabar)}
-.ap-text{white-space:pre-wrap; word-break:break-word; color:var(--ink); font-size:13px; margin:4px 0 6px}
-.ing-line{font-size:12px; color:var(--ink-2); margin-bottom:6px}
+.ap-text{white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; color:var(--ink); font-size:13px; margin:4px 0 6px}
+.ing-line{font-size:12px; color:var(--ink-2); margin-bottom:6px; overflow-wrap:anywhere}
 .steps-mini{margin:4px 0 6px; padding-left:18px; color:var(--ink-2)}
-.steps-mini li{margin-bottom:3px}
-.tip-mini{font-size:11.5px; color:var(--ink-3); padding-top:5px; border-top:1px dashed rgba(154,136,108,.4)}
+.steps-mini li{margin-bottom:3px; overflow-wrap:anywhere; word-break:break-word}
+.tip-mini{font-size:11.5px; color:var(--ink-3); padding-top:5px; border-top:1px dashed rgba(154,136,108,.4); overflow-wrap:anywhere; word-break:break-word}
 .rev-panel{
   margin-top:12px; padding-top:12px; border-top:1px solid rgba(203,188,160,.75);
   display:flex; flex-direction:column; gap:8px;
 }
-.rev-row{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.rev-row{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px}
 .fld{display:flex; flex-direction:column; gap:4px}
 .fld label{font-size:11.5px; color:var(--ink-3); font-weight:500}
 .fld input,.fld textarea{
@@ -133,10 +164,18 @@ details.adv .adv-in{margin-top:8px; display:flex; flex-direction:column; gap:8px
 }
 .modal-bg.show{display:flex}
 .modal{
-  width:min(560px,100%); background:var(--card); border:1px solid var(--line);
+  width:min(580px,100%); background:var(--card); border:1px solid var(--line);
   border-radius:12px; padding:16px; box-shadow:0 16px 40px rgba(36,30,24,.25);
 }
 .modal h3{margin:0 0 8px; font-size:16px}
+.modal .m-desc{font-size:12px; color:var(--ink-3); margin-bottom:8px; line-height:1.55}
+.modal .m-opt{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--ink-2); margin-top:8px}
+.modal .m-opt[hidden]{display:none}
+.modal .m-conflict{margin-top:10px; padding:10px 11px; border-radius:8px; background:rgba(171,55,44,.07); border:1px solid rgba(171,55,44,.38); font-size:12px; line-height:1.55; color:var(--ink)}
+.modal .m-conflict .mc-h{font-weight:700; color:var(--cinnabar); margin-bottom:4px}
+.modal .m-conflict ul{margin:4px 0 8px; padding-left:18px; max-height:110px; overflow:auto; color:var(--ink-2)}
+.modal .m-conflict li{margin-bottom:2px; overflow-wrap:anywhere; word-break:break-word}
+.modal .m-conflict .mc-acts{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
 .modal textarea{
   width:100%; min-height:170px; font-family:monospace; font-size:12px;
   background:#fbf7ee; border:1px solid var(--line); border-radius:8px; padding:9px; outline:none;
@@ -145,7 +184,7 @@ details.adv .adv-in{margin-top:8px; display:flex; flex-direction:column; gap:8px
 .toast{
   position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(16px);
   background:var(--ink); color:#f8f2e4; padding:9px 16px; border-radius:20px; font-size:12.5px;
-  opacity:0; pointer-events:none; transition:.22s; z-index:90;
+  opacity:0; pointer-events:none; transition:.22s; z-index:90; max-width:92vw; text-align:center;
 }
 .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
 .lock{
@@ -166,11 +205,12 @@ details.adv .adv-in{margin-top:8px; display:flex; flex-direction:column; gap:8px
   <div class="top-in">
     <a class="brand" href="index.html">
       <span class="seal">审</span>
-      <span><b>灶上山河 · 管理端</b><small>菜谱纠错与地域做法申诉审核工作台</small></span>
+      <span><b>灶上山河 · 管理端</b><small>菜谱纠错与地域做法申诉审核工作台（本机试用版）</small></span>
     </a>
     <span class="sp"></span>
     <div class="top-acts">
-      <button class="btn" id="btnImport" type="button">导入工单 JSON</button>
+      <button class="btn" id="btnImportExternal" type="button">导入外部工单</button>
+      <button class="btn" id="btnRestoreBackup" type="button">恢复本机备份</button>
       <button class="btn" id="btnExportAll" type="button">导出全部备份</button>
       <button class="btn ok" id="btnExportPatch" type="button">导出已采纳补丁</button>
       <a class="btn" href="index.html">← 返回灶台</a>
@@ -187,6 +227,10 @@ details.adv .adv-in{margin-top:8px; display:flex; flex-direction:column; gap:8px
 </div>
 
 <main class="wrap" id="mainWrap">
+  <div class="notice">
+    <b>本地试用说明：</b>当前所有申诉工单与采纳记录均仅存储在<b>本机当前浏览器</b>（<code>localStorage</code>），不会自动同步至其他设备，也不会改写源码 <code>data/dishes.js</code>。若后续部署为公网/多端协同审核，需接入带服务端鉴权与拉取接口的后端存储。
+  </div>
+
   <section class="kpis" id="kpis"></section>
 
   <section class="bar">
@@ -211,9 +255,21 @@ details.adv .adv-in{margin-top:8px; display:flex; flex-direction:column; gap:8px
 
 <div class="modal-bg" id="importModal">
   <div class="modal">
-    <h3>导入用户申诉工单（JSON）</h3>
-    <div style="font-size:12px;color:var(--ink-3);margin-bottom:8px">支持粘贴单条工单 JSON 或备份文件数组；若已有相同工单号会自动去重。</div>
+    <h3 id="modalTitle">导入外部申诉工单（JSON）</h3>
+    <div class="m-desc" id="modalDesc"></div>
     <textarea id="importText" placeholder='粘贴 JSON，例如 {"id":"AP-...","dishId":17,"dishName":"麻婆豆腐","type":"regional","region":"成都","content":"..."}'></textarea>
+    <label class="m-opt" id="replaceOptWrap" hidden>
+      <input id="restoreReplace" type="checkbox">
+      <span>清空当前本机记录并完整还原（不勾选则合并并保留原次序）</span>
+    </label>
+    <div class="m-conflict" id="conflictPrompt" hidden>
+      <div class="mc-h" id="conflictPromptTitle"></div>
+      <ul id="conflictPromptList"></ul>
+      <div style="font-size:11.5px;color:var(--ink-3);margin-bottom:8px">严格恢复已中止，本机原记录未变动。如确认恢复，将按原次序无损恢复其余正常工单，并把上述冲突记录的原文与审核历史隔离保留（禁止生效、复制或导出到已采纳补丁）。</div>
+      <div class="mc-acts">
+        <button class="btn ok sm" id="importQuarantine" type="button">隔离冲突并恢复其余记录</button>
+      </div>
+    </div>
     <div class="modal-acts">
       <label class="btn" style="margin-right:auto">选择本地 JSON 文件<input id="importFile" type="file" accept=".json,application/json" hidden></label>
       <button class="btn" id="importCancel" type="button">取消</button>
@@ -229,8 +285,26 @@ details.adv .adv-in{margin-top:8px; display:flex; flex-direction:column; gap:8px
 <script>
 (function(){
   "use strict";
+  if(typeof D !== "undefined" && typeof ZONES !== "undefined" && ZaoAppeal.bindCatalog){
+    ZaoAppeal.bindCatalog(D, ZONES);
+  }
   const esc = ZaoAppeal.escapeHTML;
+  const LIM = ZaoAppeal.LIMITS || { reviewNote: 600, regionalNote: 600, customTip: 400, customStep: 500 };
   let curSt = "all", curType = "", curKw = "";
+  let modalMode = "external";
+
+  // Per-card baseline snapshot from the most recent render
+  const renderedSnapshots = new Map();
+  // Field-level drafts keyed by appeal id, carrying identity (dishId/dishName) & baseVersion
+  const drafts = new Map();
+
+  const FIELD_KEYS = ["reviewNote", "regionalNote", "customTip", "customStepsText"];
+  const FIELD_SEL = {
+    reviewNote: ".r-note",
+    regionalNote: ".r-reg",
+    customTip: ".r-tip",
+    customStepsText: ".r-steps"
+  };
 
   const toastEl = document.getElementById("toast");
   let toastTimer = null;
@@ -238,7 +312,7 @@ details.adv .adv-in{margin-top:8px; display:flex; flex-direction:column; gap:8px
     toastEl.textContent = msg;
     toastEl.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2400);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3600);
   }
 
   function downloadJSON(filename, obj){
@@ -256,15 +330,162 @@ details.adv .adv-in{margin-top:8px; display:flex; flex-direction:column; gap:8px
     return q + (u || "");
   }
 
+  function recordFormValues(it){
+    const patch = it.applyPatch || {};
+    return {
+      reviewNote: it.reviewNote || "",
+      regionalNote: patch.regionalNote || (it.type === "regional" ? it.content : ""),
+      customTip: patch.customTip || "",
+      customStepsText: (Array.isArray(patch.customSteps) && patch.customSteps.length) ? patch.customSteps.join("\n") : ""
+    };
+  }
+
+  function hasAnyDirtyField(dr){
+    return !!(dr && FIELD_KEYS.some(k => dr.dirty[k]));
+  }
+
+  function ensureDraftForCard(id, card){
+    let dr = drafts.get(id);
+    if(dr) return dr;
+    const snap = renderedSnapshots.get(id);
+    if(!snap) return null;
+    const adv = card ? card.querySelector("details.adv") : null;
+    const chk = card ? card.querySelector(".r-confirm-bind") : null;
+    dr = {
+      id: id,
+      dishId: snap.dishId,
+      dishName: snap.dishName,
+      baseVersion: snap.version,
+      dirty: { reviewNote: false, regionalNote: false, customTip: false, customStepsText: false },
+      values: Object.assign({}, snap.values),
+      advOpen: adv ? !!adv.open : snap.advOpen,
+      advDirty: false,
+      confirmBind: chk ? !!chk.checked : false,
+      versionConflict: false
+    };
+    drafts.set(id, dr);
+    return dr;
+  }
+
+  function syncDraftFieldFromInput(id, card, fieldKey, value){
+    const dr = ensureDraftForCard(id, card);
+    if(!dr) return;
+    dr.dirty[fieldKey] = true;
+    dr.values[fieldKey] = value;
+  }
+
+  function captureActiveField(){
+    const el = document.activeElement;
+    if(!el) return null;
+    const card = el.closest && el.closest("#appealList .card");
+    if(!card) return null;
+    let sel = "";
+    if(el.classList.contains("r-note")) sel = ".r-note";
+    else if(el.classList.contains("r-reg")) sel = ".r-reg";
+    else if(el.classList.contains("r-tip")) sel = ".r-tip";
+    else if(el.classList.contains("r-steps")) sel = ".r-steps";
+    if(!sel) return null;
+    return {
+      id: card.dataset.id,
+      sel: sel,
+      start: typeof el.selectionStart === "number" ? el.selectionStart : null,
+      end: typeof el.selectionEnd === "number" ? el.selectionEnd : null
+    };
+  }
+
+  function reconcileDraftsWithStore(all){
+    const byId = new Map(all.map(x => [x.id, x]));
+    const isolatedNotices = [];
+    const isolatedIds = new Set();
+
+    for(const [id, dr] of [...drafts.entries()]){
+      const it = byId.get(id);
+      if(!it){
+        drafts.delete(id);
+        isolatedIds.add(id);
+        continue;
+      }
+      const curVer = ZaoAppeal.getVersion(it);
+      const curDishName = it.dishName || "";
+      const latestVals = recordFormValues(it);
+
+      // Case B: Same appeal ID now points to a different dish (e.g., full backup restore in another tab)
+      // Must strictly isolate and NEVER carry old draft to the new dish.
+      if(dr.dishId !== it.dishId || (dr.dishName && curDishName && dr.dishName !== curDishName)){
+        drafts.delete(id);
+        isolatedIds.add(id);
+        isolatedNotices.push(
+          "工单 " + id + " 已变更为「" + (curDishName || ("ID " + it.dishId)) + "（ID " + it.dishId + "）」，已自动隔离原「" + (dr.dishName || ("ID " + dr.dishId)) + "（ID " + dr.dishId + "）」未保存草稿，防止串菜"
+        );
+        continue;
+      }
+
+      // Case C: Same dish, record unchanged (another unrelated appeal was added/updated)
+      if(curVer === dr.baseVersion){
+        continue;
+      }
+
+      // Case A: Same appeal updated in another tab -> refresh untouched fields, preserve edited fields, flag conflict
+      if(!hasAnyDirtyField(dr)){
+        dr.baseVersion = curVer;
+        dr.values = latestVals;
+        dr.versionConflict = false;
+        if(!dr.advDirty) dr.advOpen = !!(latestVals.customTip || latestVals.customStepsText);
+      }else{
+        FIELD_KEYS.forEach(k => {
+          if(!dr.dirty[k]) dr.values[k] = latestVals[k];
+        });
+        if(!dr.advDirty && (latestVals.customTip || latestVals.customStepsText)){
+          dr.advOpen = true;
+        }
+        dr.versionConflict = true;
+      }
+    }
+
+    return { isolatedNotices: isolatedNotices, isolatedIds: isolatedIds };
+  }
+
+  function buildVersionConflictHTML(it, dr){
+    const stMeta = ZaoAppeal.STATUS[it.status] || ZaoAppeal.STATUS.pending;
+    const latestVals = recordFormValues(it);
+    const stepList = (it.applyPatch && Array.isArray(it.applyPatch.customSteps)) ? it.applyPatch.customSteps : [];
+    const stepPreview = stepList.length ? (stepList.length + " 步（首步：" + stepList[0].slice(0, 60) + (stepList[0].length > 60 ? "…" : "") + "）") : "（无自定义步骤）";
+    const editedLabels = [];
+    if(dr.dirty.reviewNote) editedLabels.push("审核意见");
+    if(dr.dirty.regionalNote) editedLabels.push("地域补充");
+    if(dr.dirty.customTip) editedLabels.push("火候提示");
+    if(dr.dirty.customStepsText) editedLabels.push("修订步骤");
+
+    return "<div class='ver-conflict'>" +
+      "<div class='vc-title'>⚠ 检测到版本冲突：此工单已在其他标签页更新（当前状态：" + esc(stMeta.label) + "）</div>" +
+      "<div>未编辑字段已自动刷新为最新已保存值；您正在编辑的字段（" + esc(editedLabels.join("、") || "表单") + "）已保留为草稿，已暂停直接保存以防覆盖他人修订。</div>" +
+      "<div class='vc-diff'>" +
+        "<b>最新已保存内容对照：</b>" +
+        "状态=" + esc(stMeta.label) +
+        " ｜ 审核意见=" + esc(latestVals.reviewNote || "（空）") +
+        " ｜ 地域补充=" + esc((it.applyPatch && it.applyPatch.regionalNote) ? it.applyPatch.regionalNote : "（无）") +
+        " ｜ 修订步骤=" + esc(stepPreview) +
+      "</div>" +
+      "<div class='vc-acts'>" +
+        "<button class='btn sm act-reload-latest' type='button'>重新载入最新内容（放弃草稿）</button>" +
+        "<button class='btn sm ok act-ack-conflict' type='button'>核对无误 · 基于最新内容继续编辑</button>" +
+      "</div>" +
+    "</div>";
+  }
+
   function render(){
+    const activeInfo = captureActiveField();
     const all = ZaoAppeal.list();
+    const recSync = reconcileDraftsWithStore(all);
+
     const pen = all.filter(x => x.status === "pending").length;
-    const app = all.filter(x => x.status === "approved").length;
+    const appActive = all.filter(x => x.status === "approved" && !ZaoAppeal.getConflict(x)).length;
+    const appConflict = all.filter(x => x.status === "approved" && !!ZaoAppeal.getConflict(x)).length;
     const rej = all.filter(x => x.status === "rejected").length;
 
     document.getElementById("kpis").innerHTML =
       "<div class='kpi k-pen'><b>" + pen + "</b><span>待审核申诉</span></div>" +
-      "<div class='kpi k-ok'><b>" + app + "</b><span>已采纳生效</span></div>" +
+      "<div class='kpi k-ok'><b>" + appActive + "</b><span>已采纳生效" + (appConflict ? ("（另 " + appConflict + " 条冲突暂停）") : "") + "</span></div>" +
       "<div class='kpi k-rej'><b>" + rej + "</b><span>已驳回</span></div>" +
       "<div class='kpi'><b>" + all.length + "</b><span>申诉总计</span></div>";
 
@@ -279,20 +500,51 @@ details.adv .adv-in{margin-top:8px; display:flex; flex-direction:column; gap:8px
       return true;
     });
 
+    renderedSnapshots.clear();
     const box = document.getElementById("appealList");
     if(!filtered.length){
-      box.innerHTML = "<div class='empty'>当前筛选条件下暂无申诉记录。<br>可在前台 <a href='index.html' style='color:var(--cinnabar)'>灶上山河</a> 任意菜品详情页底部提交测试申诉，或点击右上角「导入工单 JSON」导入外部反馈。</div>";
+      box.innerHTML = "<div class='empty'>当前筛选条件下暂无申诉记录。<br>可在前台 <a href='index.html' style='color:var(--cinnabar)'>灶上山河</a> 任意菜品详情页底部提交测试申诉，或点击右上角「导入外部工单」/「恢复本机备份」。</div>";
+      if(recSync.isolatedNotices.length) showToast(recSync.isolatedNotices[0]);
       return;
     }
 
     box.innerHTML = filtered.map(it => {
-      const d = (typeof D !== "undefined" && D[it.dishId]) ? D[it.dishId] : null;
+      const d = (typeof D !== "undefined" && Number.isInteger(it.dishId) && it.dishId >= 0 && it.dishId < D.length) ? D[it.dishId] : null;
       const zName = d && typeof ZONES !== "undefined" && ZONES[d.z] ? ZONES[d.z].name : (it.zoneName || "未知菜系");
       const stMeta = ZaoAppeal.STATUS[it.status] || ZaoAppeal.STATUS.pending;
       const tpMeta = ZaoAppeal.TYPES[it.type] || { label: "申诉" };
-      const patch = it.applyPatch || {};
-      const defaultRegNote = patch.regionalNote || (it.type === "regional" ? it.content : "");
-      const customStepsTxt = Array.isArray(patch.customSteps) && patch.customSteps.length ? patch.customSteps.join("\n") : "";
+      const latestVals = recordFormValues(it);
+      const curVer = ZaoAppeal.getVersion(it);
+      const dr = drafts.get(it.id) || null;
+
+      const reviewNoteVal = dr ? dr.values.reviewNote : latestVals.reviewNote;
+      const regionalNoteVal = dr ? dr.values.regionalNote : latestVals.regionalNote;
+      const customTipVal = dr ? dr.values.customTip : latestVals.customTip;
+      const customStepsTxt = dr ? dr.values.customStepsText : latestVals.customStepsText;
+      const advOpen = dr ? dr.advOpen : !!(customTipVal || customStepsTxt);
+      const isDirty = hasAnyDirtyField(dr);
+
+      renderedSnapshots.set(it.id, {
+        id: it.id,
+        dishId: it.dishId,
+        dishName: it.dishName || "",
+        version: curVer,
+        values: latestVals,
+        advOpen: !!(latestVals.customTip || latestVals.customStepsText)
+      });
+
+      const conflict = ZaoAppeal.getConflict(it);
+      const conflictHTML = conflict
+        ? (conflict.reason === "out_of_range"
+            ? "<div class='conflict-warn'>⚠ 菜品 ID 越界：工单菜品 ID=" + esc(conflict.dishId) + " 不在当前菜库范围内。<b>本工单已自动暂停前台生效与补丁导出</b>，请驳回或删除。</div>"
+            : "<div class='conflict-warn'>⚠ 菜名与 ID 冲突：工单填写「" + esc(conflict.recordName) + "」，当前菜库 ID " + conflict.dishId + " 对应「" + esc(conflict.catalogName) + "」。<b>本工单已自动暂停在前台生效与补丁导出</b>，请人工核对后再决定确认绑定、驳回或删除。</div>")
+        : "";
+
+      const verConflictHTML = (dr && dr.versionConflict) ? buildVersionConflictHTML(it, dr) : "";
+
+      const bindChkHTML = (conflict && conflict.reason === "name_mismatch")
+        ? "<label class='bind-chk'><input type='checkbox' class='r-confirm-bind'" + (dr && dr.confirmBind ? " checked" : "") + "><span>我已人工核对，确认将该工单重新绑定至当前菜库 ID " + conflict.dishId + "「" + esc(conflict.catalogName) + "」并允许采纳生效</span></label>"
+        : "";
 
       const dishBox = d
         ? "<div class='box'><h4><span>原菜谱现行版本（ID " + d.id + "）</span><span>" + esc(d.st || "") + " · " + d.m + "分钟</span></h4>" +
@@ -316,18 +568,23 @@ details.adv .adv-in{margin-top:8px; display:flex; flex-direction:column; gap:8px
           "<span class='tag'>" + esc(zName) + "</span>" +
           "<span class='tag'>" + esc(tpMeta.label) + "</span>" +
           (it.region ? ("<span class='tag'>地域：" + esc(it.region) + "</span>") : "") +
+          (conflict ? "<span class='tag tag-conflict'>冲突·已暂停生效</span>" : "") +
+          (isDirty ? "<span class='tag tag-draft'>草稿未保存</span>" : "") +
           "<span class='meta'>" + esc(it.id) + "</span>" +
         "</div>" +
+        conflictHTML +
+        verConflictHTML +
         "<div class='grid'>" + dishBox + appealBox + "</div>" +
         "<div class='rev-panel'>" +
+          bindChkHTML +
           "<div class='rev-row'>" +
-            "<div class='fld'><label>审核意见（将展示给用户）</label><input class='r-note' type='text' value='" + esc(it.reviewNote || "") + "' placeholder='如：核实川南确有此做法，已采纳为地域补充 / 经核对原比例无误'></div>" +
-            "<div class='fld'><label>采纳为「地域补充/修订说明」（通过后自动在前台展示，留空则不展示）</label><input class='r-reg' type='text' value='" + esc(defaultRegNote) + "' placeholder='可提炼一句精炼的地域做法说明或纠错补充'></div>" +
+            "<div class='fld'><label>审核意见（将展示给用户，限 " + LIM.reviewNote + " 字）</label><input class='r-note' type='text' value='" + esc(reviewNoteVal) + "' placeholder='如：核实川南确有此做法，已采纳为地域补充 / 经核对原比例无误'></div>" +
+            "<div class='fld'><label>采纳为「地域补充/修订说明」（通过后自动在前台展示，限 " + LIM.regionalNote + " 字）</label><input class='r-reg' type='text' value='" + esc(regionalNoteVal) + "' placeholder='可提炼一句精炼的地域做法说明或纠错补充'></div>" +
           "</div>" +
-          "<details class='adv'" + ((patch.customTip || customStepsTxt) ? " open" : "") + "><summary>高级修订：直接覆盖前台显示的「火候提示」或「做菜步骤」（选填）</summary>" +
+          "<details class='adv'" + (advOpen ? " open" : "") + "><summary>高级修订：直接覆盖前台显示的「火候提示」或「做菜步骤」（选填）</summary>" +
             "<div class='adv-in'>" +
-              "<div class='fld'><label>修订后火候提示（留空沿用原版）</label><input class='r-tip' type='text' value='" + esc(patch.customTip || "") + "' placeholder='填写修订后的专属火候提示'></div>" +
-              "<div class='fld'><label>修订后步骤（每行一步；留空沿用原版）</label><textarea class='r-steps' placeholder='每行写一步完整操作，审核通过后前台立即生效预览，并会写入导出补丁'>" + esc(customStepsTxt) + "</textarea></div>" +
+              "<div class='fld'><label>修订后火候提示（留空沿用原版，限 " + LIM.customTip + " 字）</label><input class='r-tip' type='text' value='" + esc(customTipVal) + "' placeholder='填写修订后的专属火候提示'></div>" +
+              "<div class='fld'><label>修订后步骤（每行一步；留空沿用原版，单步限 " + LIM.customStep + " 字）</label><textarea class='r-steps' placeholder='每行写一步完整操作，审核通过后前台立即生效预览，并会写入导出补丁'>" + esc(customStepsTxt) + "</textarea></div>" +
             "</div>" +
           "</details>" +
           "<div class='rev-acts'>" +
@@ -343,40 +600,186 @@ details.adv .adv-in{margin-top:8px; display:flex; flex-direction:column; gap:8px
 
     box.querySelectorAll(".card").forEach(card => {
       const id = card.dataset.id;
+
+      FIELD_KEYS.forEach(k => {
+        const inp = card.querySelector(FIELD_SEL[k]);
+        if(inp){
+          inp.addEventListener("input", () => syncDraftFieldFromInput(id, card, k, inp.value));
+        }
+      });
+
+      const advEl = card.querySelector("details.adv");
+      if(advEl){
+        advEl.addEventListener("toggle", () => {
+          const dr = ensureDraftForCard(id, card);
+          if(dr){
+            dr.advOpen = !!advEl.open;
+            dr.advDirty = true;
+          }
+        });
+      }
+
+      const bindChk = card.querySelector(".r-confirm-bind");
+      if(bindChk){
+        bindChk.addEventListener("change", () => {
+          const dr = ensureDraftForCard(id, card);
+          if(dr) dr.confirmBind = !!bindChk.checked;
+        });
+      }
+
+      const reloadBtn = card.querySelector(".act-reload-latest");
+      if(reloadBtn){
+        reloadBtn.addEventListener("click", () => {
+          drafts.delete(id);
+          render();
+          showToast("已重新载入工单 " + id + " 的最新内容");
+        });
+      }
+
+      const ackBtn = card.querySelector(".act-ack-conflict");
+      if(ackBtn){
+        ackBtn.addEventListener("click", () => {
+          const cur = ZaoAppeal.get(id);
+          const dr = drafts.get(id);
+          if(cur && dr){
+            dr.baseVersion = ZaoAppeal.getVersion(cur);
+            dr.versionConflict = false;
+            render();
+            showToast("已确认基于最新内容合并，可继续核对后保存");
+          }
+        });
+      }
+
       const readForm = () => {
         const reviewNote = (card.querySelector(".r-note").value || "").trim();
         const regionalNote = (card.querySelector(".r-reg").value || "").trim();
         const customTip = (card.querySelector(".r-tip").value || "").trim();
         const customSteps = (card.querySelector(".r-steps").value || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-        return { reviewNote, applyPatch: { regionalNote, customTip, customSteps } };
+        const confirmDishBinding = !!(bindChk && bindChk.checked);
+        return { reviewNote, confirmDishBinding, applyPatch: { regionalNote, customTip, customSteps } };
       };
+
+      const getLockOpts = () => {
+        const snap = renderedSnapshots.get(id);
+        const dr = drafts.get(id);
+        return {
+          expectedDishId: dr ? dr.dishId : (snap ? snap.dishId : undefined),
+          expectedDishName: dr ? dr.dishName : (snap ? snap.dishName : undefined),
+          expectedVersion: dr ? dr.baseVersion : (snap ? snap.version : undefined)
+        };
+      };
+
+      const handleActionError = (err, fallbackMsg) => {
+        const msg = (err && err.message) ? err.message : fallbackMsg;
+        if(err && err.code === "CONFLICT_DISH"){
+          drafts.delete(id);
+          render();
+          showToast(msg);
+          return;
+        }
+        if(err && err.code === "CONFLICT_VERSION"){
+          const dr = ensureDraftForCard(id, card);
+          if(dr) dr.versionConflict = true;
+          render();
+          showToast(msg);
+          return;
+        }
+        // Normal validation / storage write failure: keep form inputs intact without re-rendering
+        const dr = ensureDraftForCard(id, card);
+        if(dr){
+          FIELD_KEYS.forEach(k => {
+            const el = card.querySelector(FIELD_SEL[k]);
+            if(el && el.value !== dr.values[k]){
+              dr.values[k] = el.value;
+              dr.dirty[k] = true;
+            }
+          });
+        }
+        showToast(msg);
+      };
+
+      const checkConflictGate = () => {
+        const dr = drafts.get(id);
+        if(dr && dr.versionConflict){
+          showToast("工单 " + id + " 存在未处理的版本冲突，请先点击「重新载入最新内容」或「核对无误 · 基于最新内容继续编辑」");
+          return false;
+        }
+        return true;
+      };
+
       card.querySelector(".act-approve").addEventListener("click", () => {
+        if(!checkConflictGate()) return;
         const f = readForm();
-        ZaoAppeal.review(id, { status: "approved", reviewNote: f.reviewNote || "已审核采纳", applyPatch: f.applyPatch });
-        showToast("已通过并采纳（" + id + "），前台刷新可见");
-        render();
+        try{
+          ZaoAppeal.review(id, {
+            status: "approved",
+            reviewNote: f.reviewNote || "已审核采纳",
+            confirmDishBinding: f.confirmDishBinding,
+            applyPatch: f.applyPatch
+          }, getLockOpts());
+          drafts.delete(id);
+          showToast("已通过并采纳（" + id + "），前台即时同步");
+          render();
+        }catch(err){
+          handleActionError(err, "审核保存失败");
+        }
       });
+
       card.querySelector(".act-reject").addEventListener("click", () => {
+        if(!checkConflictGate()) return;
         const f = readForm();
         if(!f.reviewNote){ showToast("请先填写驳回原因再点击驳回"); card.querySelector(".r-note").focus(); return; }
-        ZaoAppeal.review(id, { status: "rejected", reviewNote: f.reviewNote, applyPatch: null });
-        showToast("已驳回申诉（" + id + "）");
-        render();
+        try{
+          ZaoAppeal.review(id, { status: "rejected", reviewNote: f.reviewNote, applyPatch: null }, getLockOpts());
+          drafts.delete(id);
+          showToast("已驳回申诉（" + id + "）");
+          render();
+        }catch(err){
+          handleActionError(err, "驳回保存失败");
+        }
       });
+
       const rs = card.querySelector(".act-reset");
       if(rs) rs.addEventListener("click", () => {
+        if(!checkConflictGate()) return;
         const f = readForm();
-        ZaoAppeal.review(id, { status: "pending", reviewNote: f.reviewNote, applyPatch: null });
-        showToast("已退回待审核（" + id + "）");
-        render();
+        try{
+          ZaoAppeal.review(id, { status: "pending", reviewNote: f.reviewNote, applyPatch: null }, getLockOpts());
+          drafts.delete(id);
+          showToast("已退回待审核（" + id + "）");
+          render();
+        }catch(err){
+          handleActionError(err, "退回待审保存失败");
+        }
       });
+
       card.querySelector(".act-del").addEventListener("click", () => {
         if(!confirm("确认删除工单 " + id + "？删除后将同时移除该工单对应的前台采纳补充。")) return;
-        ZaoAppeal.remove(id);
-        showToast("已删除工单 " + id);
-        render();
+        try{
+          ZaoAppeal.remove(id, getLockOpts());
+          drafts.delete(id);
+          showToast("已删除工单 " + id);
+          render();
+        }catch(err){
+          handleActionError(err, "删除失败");
+        }
       });
     });
+
+    if(recSync.isolatedNotices.length){
+      showToast(recSync.isolatedNotices[0]);
+    }
+
+    if(activeInfo && !recSync.isolatedIds.has(activeInfo.id)){
+      const targetCard = box.querySelector(".card[data-id='" + activeInfo.id.replace(/['\\]/g, "\\$&") + "']");
+      const targetEl = targetCard && targetCard.querySelector(activeInfo.sel);
+      if(targetEl){
+        targetEl.focus();
+        if(activeInfo.start != null && typeof targetEl.setSelectionRange === "function"){
+          try{ targetEl.setSelectionRange(activeInfo.start, activeInfo.end); }catch(_){}
+        }
+      }
+    }
   }
 
   // Filters
@@ -389,38 +792,137 @@ details.adv .adv-in{margin-top:8px; display:flex; flex-direction:column; gap:8px
   document.getElementById("typeFilter").addEventListener("change", e => { curType = e.target.value; render(); });
   document.getElementById("kwFilter").addEventListener("input", e => { curKw = e.target.value.trim(); render(); });
 
-  // Export & Import
+  // Export
   document.getElementById("btnExportAll").addEventListener("click", () => {
-    downloadJSON("灶上山河_全部申诉备份.json", ZaoAppeal.exportAll());
-    showToast("已导出全部申诉备份 JSON");
+    const data = ZaoAppeal.exportAll();
+    downloadJSON("灶上山河_全部申诉备份.json", data);
+    showToast(data.conflictCount
+      ? ("已导出全部申诉备份 JSON（注意：含 " + data.conflictCount + " 条菜名/ID 冲突记录，恢复时严格模式会先拦截，需确认隔离冲突后方可恢复其余记录）")
+      : "已导出全部申诉备份 JSON");
   });
   document.getElementById("btnExportPatch").addEventListener("click", () => {
     const patch = ZaoAppeal.exportApprovedPatch();
-    if(!patch.count){ showToast("当前暂无已采纳记录可导出"); return; }
+    const skippedN = (patch.skippedConflictIds && patch.skippedConflictIds.length) ? patch.skippedConflictIds.length : 0;
+    if(!patch.count){
+      showToast(skippedN
+        ? ("当前无可导出的合法已采纳补丁（已自动跳过 " + skippedN + " 条菜名/ID 冲突记录）")
+        : "当前暂无已采纳记录可导出");
+      return;
+    }
     downloadJSON("灶上山河_已采纳菜谱补丁.json", patch);
-    showToast("已导出 " + patch.count + " 条已采纳补丁 JSON");
+    showToast("已导出 " + patch.count + " 条已采纳补丁 JSON" + (skippedN ? ("（已自动排除 " + skippedN + " 条冲突记录）") : ""));
   });
 
+  // Separate External Import vs Trusted Backup Restore Modal
   const impModal = document.getElementById("importModal");
   const impText = document.getElementById("importText");
-  document.getElementById("btnImport").addEventListener("click", () => { impText.value = ""; impModal.classList.add("show"); });
-  document.getElementById("importCancel").addEventListener("click", () => impModal.classList.remove("show"));
-  impModal.addEventListener("click", e => { if(e.target === impModal) impModal.classList.remove("show"); });
+  const modalTitle = document.getElementById("modalTitle");
+  const modalDesc = document.getElementById("modalDesc");
+  const replaceOptWrap = document.getElementById("replaceOptWrap");
+  const restoreReplace = document.getElementById("restoreReplace");
+  const importConfirm = document.getElementById("importConfirm");
+  const conflictPrompt = document.getElementById("conflictPrompt");
+  const conflictPromptTitle = document.getElementById("conflictPromptTitle");
+  const conflictPromptList = document.getElementById("conflictPromptList");
+  const importQuarantine = document.getElementById("importQuarantine");
+
+  function hideConflictPrompt(){
+    conflictPrompt.hidden = true;
+    conflictPromptTitle.textContent = "";
+    conflictPromptList.innerHTML = "";
+  }
+
+  function showConflictPrompt(conflicts, normalCount){
+    conflictPromptTitle.textContent = "发现 " + conflicts.length + " 条菜名与 ID 冲突记录" + (normalCount > 0 ? ("（其余 " + normalCount + " 条为正常记录）") : "") + "：";
+    conflictPromptList.innerHTML = conflicts.map(c => {
+      const stLbl = (ZaoAppeal.STATUS[c.status] && ZaoAppeal.STATUS[c.status].label) ? ZaoAppeal.STATUS[c.status].label : (c.status || "");
+      return "<li><b>" + esc(c.id) + "</b>（" + esc(stLbl) + " · ID " + esc(c.dishId) + "）：备份为「" + esc(c.incomingName) + "」，当前菜库为「" + esc(c.catalogName) + "」</li>";
+    }).join("");
+    conflictPrompt.hidden = false;
+  }
+
+  function closeModal(){
+    hideConflictPrompt();
+    impModal.classList.remove("show");
+  }
+
+  function openModal(mode){
+    modalMode = mode;
+    impText.value = "";
+    restoreReplace.checked = false;
+    hideConflictPrompt();
+    const maxId = (typeof D !== "undefined" && Array.isArray(D)) ? (D.length - 1) : 651;
+    if(mode === "backup"){
+      modalTitle.textContent = "恢复本机可信备份（JSON）";
+      modalDesc.textContent = "仅用于恢复由本管理端「导出全部备份」生成的 JSON。将整批严格校验菜品 ID（0–" + maxId + "）、菜名一致性、类型、状态与步骤数组，无损保留原有修订文本与审核次序；默认严格模式遇到菜名冲突会先拦截并列出冲突工单，可按需选择隔离冲突并恢复其余记录。";
+      replaceOptWrap.hidden = false;
+      importConfirm.textContent = "校验并恢复备份";
+    }else{
+      modalTitle.textContent = "导入外部用户申诉工单（JSON）";
+      modalDesc.textContent = "安全导入外部反馈：整批校验菜品 ID（0–" + maxId + "）与申诉类型后，不信任外部传入状态，全部强制重置为「待审核」并剥离任何菜谱补丁；重复工单号自动跳过。";
+      replaceOptWrap.hidden = true;
+      importConfirm.textContent = "安全导入（转为待审）";
+    }
+    impModal.classList.add("show");
+  }
+
+  function fmtConflictTip(conflicts){
+    if(!conflicts || !conflicts.length) return "";
+    const first = conflicts[0];
+    return "；⚠ 注意有 " + conflicts.length + " 条菜名与 ID 冲突（如 ID " + first.dishId + "「" + first.incomingName + "」≠「" + first.catalogName + "」），已暂停生效，请在卡片中核对";
+  }
+
+  document.getElementById("btnImportExternal").addEventListener("click", () => openModal("external"));
+  document.getElementById("btnRestoreBackup").addEventListener("click", () => openModal("backup"));
+  document.getElementById("importCancel").addEventListener("click", closeModal);
+  impModal.addEventListener("click", e => { if(e.target === impModal) closeModal(); });
+  impText.addEventListener("input", hideConflictPrompt);
+  restoreReplace.addEventListener("change", hideConflictPrompt);
   document.getElementById("importFile").addEventListener("change", e => {
     const file = e.target.files && e.target.files[0]; if(!file) return;
     const reader = new FileReader();
-    reader.onload = () => { impText.value = String(reader.result || ""); };
+    reader.onload = () => { impText.value = String(reader.result || ""); hideConflictPrompt(); };
     reader.readAsText(file, "utf-8");
     e.target.value = "";
   });
-  document.getElementById("importConfirm").addEventListener("click", () => {
+  importConfirm.addEventListener("click", () => {
+    hideConflictPrompt();
     try{
-      const n = ZaoAppeal.importJSON(impText.value);
-      impModal.classList.remove("show");
-      render();
-      showToast(n ? ("成功导入 " + n + " 条新申诉工单") : "没有可导入的新工单（可能已存在）");
+      if(modalMode === "backup"){
+        const r = ZaoAppeal.restoreBackup(impText.value, { replace: restoreReplace.checked });
+        closeModal();
+        if(r.replaced) drafts.clear();
+        render();
+        showToast(r.replaced
+          ? ("已完整恢复备份，共 " + r.total + " 条记录")
+          : ("已恢复 " + r.added + " 条备份记录" + (r.skipped ? ("（跳过重复 " + r.skipped + " 条）") : "")));
+      }else{
+        const r = ZaoAppeal.importExternal(impText.value);
+        closeModal();
+        render();
+        showToast((r.added
+          ? ("已安全导入 " + r.added + " 条待审核工单" + (r.skipped ? ("（跳过重复 " + r.skipped + " 条）") : ""))
+          : "没有可导入的新工单（可能已存在）") + fmtConflictTip(r.conflicts));
+      }
     }catch(err){
-      showToast("JSON 格式有误，请检查后重试");
+      if(modalMode === "backup" && err && err.code === "CONFLICT_DISH_NAME" && Array.isArray(err.conflicts) && err.conflicts.length){
+        showConflictPrompt(err.conflicts, err.normalCount || 0);
+      }
+      showToast(err && err.message ? err.message : "导入失败，请检查 JSON 内容");
+    }
+  });
+  importQuarantine.addEventListener("click", () => {
+    if(modalMode !== "backup") return;
+    try{
+      const r = ZaoAppeal.restoreBackup(impText.value, { replace: restoreReplace.checked, quarantineConflicts: true });
+      closeModal();
+      if(r.replaced) drafts.clear();
+      render();
+      showToast(r.replaced
+        ? ("已完整恢复 " + r.restoredNormal + " 条正常记录，并隔离保留 " + r.quarantinedAdded + " 条冲突记录（冲突记录已禁止生效）")
+        : ("已恢复 " + r.restoredNormal + " 条正常记录，隔离保留 " + r.quarantinedAdded + " 条冲突记录" + (r.skipped ? ("（跳过重复 " + r.skipped + " 条）") : "")));
+    }catch(err){
+      showToast(err && err.message ? err.message : "隔离恢复失败，本机原记录未变动");
     }
   });
 
@@ -444,7 +946,9 @@ details.adv .adv-in{margin-top:8px; display:flex; flex-direction:column; gap:8px
     render();
   }
 
-  window.addEventListener("storage", render);
+  window.addEventListener("storage", e => {
+    if(!e || !e.key || e.key === ZaoAppeal.config.storageKey) render();
+  });
 })();
 </script>
 </body>

@@ -929,19 +929,26 @@ function buildBeginnerGuideHTML(d){
   if(/上浆|滑散|抓黏/.test(txt)) items.push("<b>嫩肉上浆</b>：肉丝/肉片逆纹切，加底味与少许清水顺同一方向抓至吸干发黏，再拌淀粉，最后淋半勺油封浆防粘锅。");
   if(/勾.*芡|水淀粉/.test(txt)) items.push("<b>水淀粉勾芡</b>：按约 1 勺淀粉兑 3 勺清水调匀，临下锅前再搅一次防沉底；转中大火沿锅边分次淋入并轻推至亮稠。");
   if(/糖色|琥珀|枣红/.test(txt)) items.push("<b>炒糖色不发苦</b>：全程极小火炒至糖融化、大泡转细密小泡呈琥珀枣红色，立刻下肉翻炒或冲热开水，多等5秒就易焦苦。");
-  if(/炖|焖|煨|蒸|烤|卤/.test(txt)) items.push("<b>判断熟透</b>：厚肉/整腿用筷子或竹签扎入最厚近骨处，轻松穿透且无血水即熟；炖煮中途补水务必加<b>热开水</b>防肉变柴。");
+  if(/炖|焖|煨|蒸|烤|卤/.test(txt)) items.push("<b>安全判断熟透</b>：肉色与穿透感不能独立确认安全，建议用食品温度计插入最厚处（避开骨头）测温——禽肉（鸡/鸭/鹅）及肉糜/内脏达 <b>74℃</b>，整块猪/牛/羊肉达 <b>63℃</b> 并静置 3 分钟；炖煮中途补水务必加<b>热开水</b>防肉变柴。");
   if(/酸菜|咸肉|腊肉|火腿|榨菜|梅干菜|豆瓣酱|雪菜|糟辣椒|菜脯/.test(ingStr)) items.push("<b>防咸小诀窍</b>：本菜含腌腊/酱料底盐，烹制尾段务必先尝汤汁咸度再决定是否补盐。");
   if(/四季豆|豆角|牛肝菌|野生菌|杂菌|鸡枞|白果|鱼胆|蟹鳃/.test(txt+ingStr)) items.push("<b>安全红线</b>：豆角/菌菇类务必彻底加热熟透绝不半生尝味；蟹鳃胃肠与鱼胆须摘净。");
   if(!items.length) items.push("<b>新手备菜原则</b>：开火前先把葱姜蒜、配菜和碗汁全部切好兑好放手边，下锅按步骤顺手投放就不慌乱。");
   const body=items.slice(0,4).map(x=>"<li>"+x+"</li>").join("");
   return "<details class='dw-guide'><summary>新手入厨速查 · 本菜关键技巧（点开查看）</summary><ul>"+body+"</ul></details>";
 }
-function buildAdoptedHTML(d){
-  if(!window.ZaoAppeal)return "";
-  const ov=ZaoAppeal.getOverride(d.id);
-  if(!ov||!ov.regionalNotes||!ov.regionalNotes.length)return "";
-  const esc=ZaoAppeal.escapeHTML;
-  const items=ov.regionalNotes.map(n=>"<div class='ad-item'><span class='ad-tag'>"+esc(n.region)+"</span>"+esc(n.text)+"</div>").join("");
+function getEffectiveDish(d){
+  const ov=window.ZaoAppeal?ZaoAppeal.getOverride(d.id):null;
+  const customSteps=(ov&&Array.isArray(ov.customSteps))?ov.customSteps.filter(s=>typeof s==="string"&&s.trim()):[];
+  const steps=customSteps.length?customSteps:d.steps;
+  const tip=(ov&&typeof ov.customTip==="string"&&ov.customTip.trim())?ov.customTip.trim():d.tip;
+  const regionalNotes=(ov&&Array.isArray(ov.regionalNotes))?ov.regionalNotes:[];
+  return {dish:d,steps,tip,regionalNotes,ov};
+}
+function buildAdoptedHTML(d,eff){
+  const e=eff||getEffectiveDish(d);
+  if(!e.regionalNotes.length)return "";
+  const esc=window.ZaoAppeal?ZaoAppeal.escapeHTML:(s=>String(s));
+  const items=e.regionalNotes.map(n=>"<div class='ad-item'><span class='ad-tag'>"+esc(n.region)+"</span>"+esc(n.text)+"</div>").join("");
   return "<div class='dw-adopted'><b>已采纳用户地域/修订补充：</b>"+items+"</div>";
 }
 function buildAppealHTML(d){
@@ -965,7 +972,7 @@ function buildAppealHTML(d){
         "<div class='ap-field'><label for='apRegion'>所属地域 / 流派（选填）</label><input id='apRegion' type='text' maxlength='40' placeholder='如：川南自贡 / 辽西 / 潮汕 / 家里传法'></div>"+
         "<div class='ap-field'><label for='apContent'>具体说明或建议做法（必填）</label><textarea id='apContent' maxlength='1200' placeholder='请写明哪一步有误、配料用量建议，或家乡特色做法的具体步骤与火候…' required></textarea></div>"+
         "<div class='ap-field'><label for='apAuthor'>称呼 / 参考依据（选填）</label><input id='apAuthor' type='text' maxlength='40' placeholder='如：本地食客 / 某地老字号做法'></div>"+
-        "<div class='ap-fhint'>提交后将进入管理端待审核队列，审核采纳后将同步修正或补充为地域做法。</div>"+
+        "<div class='ap-fhint'>本地试用说明：申诉与审核记录仅保存在当前浏览器中，不会自动同步至其他设备；在管理端审核采纳后可立即于本机生效预览。</div>"+
         "<div class='ap-btns'><button type='submit' class='ap-sub'>提交申诉（待审核）</button><button type='button' class='ap-can' id='apCancel'>收起</button></div>"+
       "</form>"+
       listHTML+
@@ -978,12 +985,22 @@ function copyPlainText(txt){
   }
   return Promise.resolve(fallback());
 }
+let dwDishId=null;
 function syncAdminBadge(){
   const el=document.getElementById("adminEntry");
   if(!el||!window.ZaoAppeal)return;
   if(!ZaoAppeal.config.showAdminLink){el.style.display="none";return;}
+  el.style.display="";
   const p=ZaoAppeal.pendingCount();
   el.innerHTML=p?("管理端审核 <span class='ft-dot'>"+p+"</span>"):"管理端审核";
+}
+function handleAppealSync(e){
+  if(e&&e.key&&window.ZaoAppeal&&e.key!==ZaoAppeal.config.storageKey)return;
+  syncAdminBadge();
+  if(drawer.classList.contains("show")&&dwDishId!=null){
+    const apForm=drawer.querySelector("#apForm");
+    if(!apForm||apForm.hidden)openDish(dwDishId,dwSlot);
+  }
 }
 function bindAppealUI(d,slot){
   if(!window.ZaoAppeal)return;
@@ -1035,20 +1052,20 @@ function bindAppealUI(d,slot){
   });
 }
 function openDish(id,slot){
-  const d=D[id];if(!d)return;dwSlot=(slot!=null)?slot:null;
+  const d=D[id];if(!d)return;dwDishId=d.id;dwSlot=(slot!=null)?slot:null;
   const z=ZONES[d.z];drawer.style.setProperty("--zc",z.color);
   const inM=isInMenu(d.id);
   const actBtn=dwSlot!=null
     ? "<button class='btn-seal' id='dwSwap'>换一道</button>"
     : "<button class='"+(inM?"ghost":"btn-seal")+"' id='dwAddMenu'>"+(inM?"移出今晚菜单":"加入今晚菜单")+"</button>";
   const regTxt=d.reg?(" · "+d.reg):"";
-  const ov=window.ZaoAppeal?ZaoAppeal.getOverride(d.id):null;
-  const showSteps=(ov&&ov.customSteps&&ov.customSteps.length)?ov.customSteps:d.steps;
-  const showTip=(ov&&ov.customTip)?ov.customTip:d.tip;
+  const eff=getEffectiveDish(d);
+  const showSteps=eff.steps;
+  const showTip=eff.tip;
   const esc=window.ZaoAppeal?ZaoAppeal.escapeHTML:(s=>String(s));
   const tipHTML=showTip?("<div class='dw-tip'><b>火候提示：</b>"+esc(showTip)+"</div>"):"";
   const noteHTML=d.note?("<div class='dw-note'><b>工艺备注：</b>"+esc(d.note)+"</div>"):"";
-  const adoptedHTML=buildAdoptedHTML(d);
+  const adoptedHTML=buildAdoptedHTML(d,eff);
   const stCls=d.st==="重点待核"?"st-warn":(d.st==="已复核"?"st-ok":"st-badge");
   const stHTML=d.st?("<span class='"+stCls+"'>"+d.st+"</span>"):"";
   const guideHTML=buildBeginnerGuideHTML({ing:d.ing,steps:showSteps,tip:showTip});
@@ -1070,7 +1087,7 @@ function openDish(id,slot){
   bindAppealUI(d,dwSlot);
   drawer.classList.add("show");scrim.classList.add("show");syncModalLock();
 }
-function closeDrawer(){drawer.classList.remove("show");scrim.classList.remove("show");dwSlot=null;syncModalLock()}
+function closeDrawer(){drawer.classList.remove("show");scrim.classList.remove("show");dwSlot=null;dwDishId=null;syncModalLock()}
 function swapSlotAt(idx,reopen){
   if(idx==null||!state.menu[idx])return;
   const used=new Set(state.menu.map(d=>d.id));
@@ -1187,8 +1204,11 @@ function copyMenu(){
   if(state.mode==="prep"){m=state.menu}
   else{const rows=matchRows();m=[...state.cook].map(id=>D[id]).filter(Boolean);if(!m.length)m=(rows.filter(r=>!r.miss.length).length?rows.filter(r=>!r.miss.length):rows).slice(0,4).map(r=>r.d)}
   m.forEach((d,i)=>{
+    const eff=getEffectiveDish(d);
     lines.push((IDX[i]||String(i+1))+"、"+d.n+"（"+ZONES[d.z].name+" · "+d.m+"分钟）  "+d.ing.map(g=>g[0]+fmtAmt(g[1],g[2])).join("、"));
-    d.steps.forEach((s,k)=>lines.push("   "+(k+1)+") "+s));
+    eff.steps.forEach((s,k)=>lines.push("   "+(k+1)+") "+s));
+    if(eff.tip)lines.push("   火候提示："+eff.tip);
+    eff.regionalNotes.forEach(n=>lines.push("   地域补充（"+n.region+"）："+n.text));
   });
   if(state.mode==="prep"){
     lines.push("","【买菜清单】");
@@ -1483,6 +1503,12 @@ function init(){
   document.getElementById("brand").addEventListener("click",e=>{e.preventDefault();if(!gateOpen)veilFade(()=>openGate())});
   showView("map");
   openGate();
+  // appeal catalog binding, badge & cross-tab sync
+  if(window.ZaoAppeal&&ZaoAppeal.bindCatalog)ZaoAppeal.bindCatalog(D,ZONES);
+  syncAdminBadge();
+  window.addEventListener("storage",handleAppealSync);
+  window.addEventListener("focus",()=>syncAdminBadge());
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncAdminBadge()});
   // first paint
   syncZoneUI();refresh();
 }
